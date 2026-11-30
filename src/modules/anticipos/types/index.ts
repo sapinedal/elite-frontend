@@ -71,7 +71,7 @@ export interface Anticipo {
   contractor: { id: number; name: string; nit: string | null } | null;
   /** N.º de la cuenta de cobro */
   document_number: string;
-  amount: number;
+  amount: number | null; // Null si se radicó desde una factura: lo indica Contabilidad al aprobar
   description: string | null;
   status: AnticipoStatus;
   status_label: string;

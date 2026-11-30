@@ -247,7 +247,7 @@ const DetailContent: React.FC<Omit<AnticipoDetailModalProps, 'anticipoId'> & { a
             <div className="bg-white rounded-3xl border border-slate-100 p-6 space-y-4 text-sm">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
                 {[
-                  ['Valor del anticipo', formatMoney(anticipo.amount)],
+                  ['Valor del anticipo', anticipo.amount !== null ? formatMoney(anticipo.amount) : 'Por definir (Contabilidad)'],
                   ['Cuenta de cobro', `N.º ${anticipo.document_number}`],
                   ['Proveedor', anticipo.contractor ? `${anticipo.contractor.name}${anticipo.contractor.nit ? ` · NIT ${anticipo.contractor.nit}` : ''}` : '—'],
                   ['Proyecto', `${anticipo.project?.name ?? '—'}${anticipo.tower ? ` · ${anticipo.tower.name}` : ''}`],
@@ -373,7 +373,7 @@ const DetailContent: React.FC<Omit<AnticipoDetailModalProps, 'anticipoId'> & { a
                   <Database size={18} className="text-[#004C6C]" />
                   <h3 className="font-black text-[#004C6C] tracking-tight">Cargar anticipo generado en Multifox</h3>
                 </div>
-                <p className="text-xs font-bold text-slate-500">Al cargarlo pasa a la aprobación de Contabilidad; con ella entra al cuadro de pagos por {formatMoney(anticipo.amount)}.</p>
+                <p className="text-xs font-bold text-slate-500">Al cargarlo pasa a la aprobación de Contabilidad; con ella entra al cuadro de pagos{anticipo.amount !== null ? ` por ${formatMoney(anticipo.amount)}` : ' con el valor que indique Contabilidad'}.</p>
                 <div className="space-y-2">
                   <label className={labelClass}>N.º del anticipo en Multifox *</label>
                   <input disabled={saving} className={inputClass} placeholder="Ej: AN-0123"

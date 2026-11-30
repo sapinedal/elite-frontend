@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link2, Loader2, AlertCircle, Scissors, ShoppingCart, CheckCircle2, HandCoins, Receipt } from 'lucide-react';
-import { formatMoney, formatMoneyInput, parseMoney } from '../../../utils/money';
+import { formatMoney } from '../../../utils/money';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { isAnticipo } from '../utils/draft';
 import { formatDate } from '../../../utils/dateUtils';
@@ -26,8 +26,8 @@ type TargetType = Exclude<FacturaTargetType, 'pagos'>;
  *
  * Cualquier documento (factura, cuenta de cobro, reembolso, cotización, nota crédito, reemplazo) se asocia a un corte,
  * una orden (entrada), una cuenta de cobro o un anticipo: a un anticipo ya radicado lo legaliza (no crea otra cuenta
- * por pagar) y con un contrato se radica como anticipo nuevo (pide el valor y el proveedor si Contabilidad no los
- * registró, porque el anticipo los necesita para su aprobación).
+ * por pagar) y con un contrato se radica como anticipo nuevo (pide el proveedor si Contabilidad no lo registró; el valor
+ * lo indica Contabilidad al aprobar el anticipo).
  */
 export const AssociateModal: React.FC<AssociateModalProps> = ({ factura, ...props }) => (
   // Se monta por cada factura (`key`) para arrancar sin la selección anterior
@@ -38,7 +38,6 @@ const AssociateContent: React.FC<AssociateModalProps & { factura: Factura }> = (
   const isCotizacion = isAnticipo(factura.document_type);
   const [targets, setTargets] = useState<FacturaTargets | null>(null);
   const [targetType, setTargetType] = useState<TargetType>(isCotizacion ? 'anticipo' : 'corte');
-  const [amount, setAmount] = useState('');
   const [contractorId, setContractorId] = useState<number | null>(null);
   const [targetId, setTargetId] = useState<number | null>(null);
   const [comment, setComment] = useState('');
@@ -72,11 +71,8 @@ const AssociateContent: React.FC<AssociateModalProps & { factura: Factura }> = (
   // Primero los anticipos del mismo proveedor (el backend ya los ordena así)
   const anticipos = targets?.anticipos ?? [];
   const asAnticipo = targetType === 'anticipo';
-  const asLegalizacion = targetType === 'legalizacion_anticipo';
-  // El anticipo nuevo necesita valor y proveedor, y la legalización el valor de la factura: se piden solo si
-  // Contabilidad no los registró
-  const needsAmount = (asAnticipo || asLegalizacion) && factura.amount === null;
-  const amountLabel = asLegalizacion ? 'Valor de la factura' : 'Valor del anticipo';
+  // Como en los cortes, el valor no se pide al asociar: lo indica Contabilidad al aprobar. El anticipo nuevo solo
+  // pide el proveedor si Contabilidad no lo registró
   const needsContractor = asAnticipo && !factura.contractor;
 
   const handleSubmit = async () => {
@@ -87,7 +83,6 @@ const AssociateContent: React.FC<AssociateModalProps & { factura: Factura }> = (
       }[targetType]);
     }
     if (needsContractor && !contractorId) return setError('Indica el proveedor del documento.');
-    if (needsAmount && !parseMoney(amount)) return setError(`Indica el ${amountLabel.toLowerCase()}.`);
 
     setSubmitting(true);
     setError(null);
@@ -95,8 +90,8 @@ const AssociateContent: React.FC<AssociateModalProps & { factura: Factura }> = (
       const updated = await facturacionService.associate(factura.id, {
         target_type: targetType,
         target_id: targetId,
-        // En cortes y órdenes el valor lo indica Contabilidad al aprobar, después de Multifox
-        amount: needsAmount ? parseMoney(amount) : null,
+        // El valor lo indica Contabilidad al aprobar, después de Multifox
+        amount: null,
         contractor_id: needsContractor ? contractorId : null,
         comment: comment.trim() || null,
         support_tokens: [],
@@ -259,31 +254,17 @@ const AssociateContent: React.FC<AssociateModalProps & { factura: Factura }> = (
           </p>
         )}
 
-        {(needsContractor || needsAmount) && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {needsContractor && (
-              <div className="space-y-1.5 min-w-0">
-                <label className={labelClass}>Proveedor *</label>
-                <CustomSelect
-                  pyClass="py-3"
-                  placeholder={`Sin coincidencia: ${factura.supplier_name}`}
-                  disabled={submitting}
-                  options={catalogs.contractors.map((c) => ({ value: c.id, label: c.name, sublabel: c.nit ? `NIT ${c.nit}` : undefined }))}
-                  value={contractorId}
-                  onChange={(v) => setContractorId(Number(v))}
-                />
-              </div>
-            )}
-            {needsAmount && (
-              <div className="space-y-1.5">
-                <label className={labelClass}>{amountLabel} *</label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">$</span>
-                  <input disabled={submitting} inputMode="numeric" className={`${inputClass} pl-8`} placeholder="0"
-                    value={amount} onChange={(e) => setAmount(formatMoneyInput(e.target.value))} />
-                </div>
-              </div>
-            )}
+        {needsContractor && (
+          <div className="space-y-1.5 min-w-0">
+            <label className={labelClass}>Proveedor *</label>
+            <CustomSelect
+              pyClass="py-3"
+              placeholder={`Sin coincidencia: ${factura.supplier_name}`}
+              disabled={submitting}
+              options={catalogs.contractors.map((c) => ({ value: c.id, label: c.name, sublabel: c.nit ? `NIT ${c.nit}` : undefined }))}
+              value={contractorId}
+              onChange={(v) => setContractorId(Number(v))}
+            />
           </div>
         )}
 
@@ -302,7 +283,7 @@ const AssociateContent: React.FC<AssociateModalProps & { factura: Factura }> = (
           </p>
         )}
         {targetType === 'anticipo' && (
-          <p className="text-[11px] font-bold text-slate-400">Al radicarlo, el documento se copia a la carpeta del anticipo (08 ANTICIPOS) del contrato y queda pendiente del Director de Obra, luego Gerencia y Contabilidad.</p>
+          <p className="text-[11px] font-bold text-slate-400">Al radicarlo, el documento se copia a la carpeta del anticipo (08 ANTICIPOS) del contrato y queda pendiente del Director de Obra, luego Gerencia y Contabilidad. El valor lo indica Contabilidad al aprobarlo.</p>
         )}
         {targetType === 'legalizacion_anticipo' && (
           <p className="text-[11px] font-bold text-slate-400">La factura legaliza el anticipo: se copia a su carpeta (Legalizacion) y queda en su historial. No crea otra cuenta por pagar ni cambia el estado del anticipo.</p>

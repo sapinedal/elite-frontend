@@ -144,7 +144,7 @@ export interface AnticipoTarget {
   label: string;
   status: string;
   status_label: string;
-  amount: number;
+  amount: number | null;
   document_number: string | null;
   contractor_id: number | null;
   contractor: string | null;
