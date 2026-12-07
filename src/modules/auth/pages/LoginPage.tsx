@@ -1,14 +1,27 @@
 import { useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { useNotification } from '../../../context/NotificationContext';
 import { Mail, Lock, LogIn, Eye, EyeOff } from 'lucide-react';
 import { getErrorMessage } from '../../../lib/apiError';
 import { AuthShell } from '../components/AuthShell';
 
+/** Página de inicio según permisos: el Kanban de tareas, o el dashboard de KPI para quien no tiene acceso a él */
+function homePath(permissions?: string[]): string {
+  return permissions?.includes('bitacora.ver') ? '/app/task/bitacora' : '/app/kpi/dashboard';
+}
+
+/** Ruta protegida que el usuario intentaba abrir antes de llegar al login (ProtectedRoute la guarda en state.from) */
+function requestedPath(state: unknown): string | null {
+  const from = (state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
+  if (!from?.pathname || (!from.pathname.startsWith('/app') && !from.pathname.startsWith('/documental'))) return null;
+  return `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`;
+}
+
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, isAuthenticated, isLoading: isCheckingSession, user } = useAuth();
+  const location = useLocation();
   const { showNotification } = useNotification();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,8 +36,8 @@ export default function LoginPage() {
       const data = await authService.login({ email, password });
       const me = await login({ token: data.token });
       showNotification(`Bienvenido de nuevo, ${data.user.name}`, 'success');
-      // Al ingresar se abre el Kanban de tareas; quien no tiene acceso a él va al dashboard de KPI
-      navigate(me.permissions?.includes('bitacora.ver') ? '/app/task/bitacora' : '/app/kpi/dashboard');
+      // Vuelve a la página que se intentaba abrir; si no hay, a la de inicio según permisos
+      navigate(requestedPath(location.state) ?? homePath(me.permissions), { replace: true });
     } catch (error: any) {
       console.error(error);
       const message = getErrorMessage(error, 'Error al iniciar sesión. Verifica tus credenciales.');
@@ -33,6 +46,20 @@ export default function LoginPage() {
       setIsLoading(false);
     }
   };
+
+  // Sesión guardada en este navegador: mientras se valida el token no se muestra el formulario
+  if (isCheckingSession) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="h-10 w-10 rounded-full border-4 border-[#004C6C]/20 border-t-[#004C6C] animate-spin" aria-label="Validando sesión" />
+      </div>
+    );
+  }
+
+  // Token válido: no se piden credenciales otra vez
+  if (isAuthenticated && !isLoading) {
+    return <Navigate to={requestedPath(location.state) ?? homePath(user?.permissions)} replace />;
+  }
 
   return (
     <AuthShell title="Iniciar sesión" subtitle="Ingresa con tu correo corporativo para continuar.">

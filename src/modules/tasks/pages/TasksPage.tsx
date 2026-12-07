@@ -237,7 +237,7 @@ export default function TasksPage() {
   const filteredTasks = tasks;
 
   return (
-    <div className="max-w-[1600px] mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-140px)] gap-6 md:gap-8 py-4 md:py-8 px-4 relative">
+    <div className="w-full flex flex-col lg:flex-row min-h-[calc(100vh-140px)] gap-6 md:gap-8 py-4 md:py-8 px-4 relative">
 
       {/* Botón para abrir filtros colapsados - Flota globalmente sobre la barra ELITE */}
       {isSidebarCollapsed && (

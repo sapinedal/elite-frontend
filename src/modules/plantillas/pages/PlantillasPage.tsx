@@ -253,7 +253,7 @@ export default function PlantillasPage() {
   const totalWeight = localKpis.reduce((acc, curr) => acc + Number(curr.weight || 0), 0);
 
   return (
-    <div className="max-w-[1600px] mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-140px)] gap-6 md:gap-8 py-4 md:py-8 px-4">
+    <div className="w-full flex flex-col lg:flex-row min-h-[calc(100vh-140px)] gap-6 md:gap-8 py-4 md:py-8 px-4">
       <style>{`
         @keyframes fadeIn {
           from { opacity: 0; transform: translateY(10px); }

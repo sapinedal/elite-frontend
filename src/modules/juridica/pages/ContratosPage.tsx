@@ -244,7 +244,7 @@ export default function ContratosPage() {
   const currentProjectName = contextProjects.find((p) => String(p.id) === String(selectedProjectId))?.name || activeProject?.name || 'Ciudadela San Miguel';
 
   return (
-    <div className="max-w-[1600px] mx-auto flex flex-col gap-6 md:gap-8 py-4 md:py-6 px-4 animate-fade-in">
+    <div className="w-full flex flex-col gap-6 md:gap-8 py-4 md:py-6 px-4 animate-fade-in">
 
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gradient-to-r from-[#004C6C] via-[#005981] to-[#003850] p-6 md:p-8 rounded-[32px] text-white shadow-xl relative overflow-hidden">

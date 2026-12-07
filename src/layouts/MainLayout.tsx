@@ -33,7 +33,7 @@ export default function MainLayout() {
                 duration: 0.3, 
                 ease: [0.22, 1, 0.36, 1] // Custom cubic-bezier for premium feel
               }}
-              className="p-4 md:p-10"
+              className="p-3 md:p-5 2xl:p-6"
             >
               {currentOutlet}
             </motion.div>

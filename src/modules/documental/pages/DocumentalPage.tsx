@@ -406,7 +406,7 @@ export default function DocumentalPage() {
   const toolButton = 'h-11 px-3.5 flex items-center gap-2 rounded-2xl text-xs font-bold transition-colors';
 
   return (
-    <div className="max-w-[1600px] mx-auto flex flex-col gap-6 md:gap-8 pb-12 animate-fade-in">
+    <div className="w-full flex flex-col gap-6 md:gap-8 pb-12 animate-fade-in">
       {/* Encabezado */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-gradient-to-r from-[#004C6C] via-[#005981] to-[#003850] p-6 md:p-8 rounded-[32px] text-white shadow-xl relative">
         <div className="absolute inset-0 rounded-[32px] overflow-hidden pointer-events-none">

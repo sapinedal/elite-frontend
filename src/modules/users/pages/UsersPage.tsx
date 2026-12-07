@@ -229,7 +229,7 @@ export default function UsersPage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto p-8 space-y-10 animate-fade-in">
+    <div className="w-full p-8 space-y-10 animate-fade-in">
       
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">

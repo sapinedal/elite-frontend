@@ -194,7 +194,7 @@ export default function ProveedoresPage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto p-8 space-y-10 animate-fade-in">
+    <div className="w-full p-8 space-y-10 animate-fade-in">
       <div className="space-y-1">
         <h1 className="text-4xl font-black text-[#004C6C] tracking-tight">Proveedores</h1>
         <p className="text-slate-400 font-bold uppercase tracking-[0.2em]">

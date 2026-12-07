@@ -322,7 +322,7 @@ export default function TaskDashboardPage() {
     }
 
     return (
-        <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 pb-20 animate-fade-in text-slate-800">
+        <div className="w-full p-4 md:p-8 space-y-8 pb-20 animate-fade-in text-slate-800">
 
             {/* SECCIÓN DEL HEADER */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">

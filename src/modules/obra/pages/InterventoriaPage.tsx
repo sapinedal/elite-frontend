@@ -103,7 +103,7 @@ export default function InterventoriaPage() {
     : [];
 
   return (
-    <div className="max-w-[1600px] mx-auto flex flex-col gap-6 md:gap-8 py-4 md:py-6 px-4">
+    <div className="w-full flex flex-col gap-6 md:gap-8 py-4 md:py-6 px-4">
       {/* Encabezado */}
       <div className="bg-gradient-to-r from-[#004C6C] via-[#005981] to-[#003850] p-6 md:p-8 rounded-[32px] text-white shadow-xl flex flex-col xl:flex-row xl:items-center justify-between gap-6">
         <div className="flex items-center gap-4 min-w-0">

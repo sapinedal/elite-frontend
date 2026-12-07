@@ -56,7 +56,7 @@ export default function ParametrizacionPage() {
   };
 
   return (
-    <div className="max-w-[1600px] mx-auto flex flex-col gap-4 md:gap-6 py-4 md:py-8 px-3 sm:px-4 animate-fade-in">
+    <div className="w-full flex flex-col gap-4 md:gap-6 py-4 md:py-8 px-3 sm:px-4 animate-fade-in">
       <div className="bg-white rounded-3xl md:rounded-[40px] shadow-[0_8px_40px_rgb(0,0,0,0.03)] border border-slate-100 p-4 sm:p-6 md:p-8 space-y-6 flex flex-col min-w-0">
 
         {/* Encabezado */}

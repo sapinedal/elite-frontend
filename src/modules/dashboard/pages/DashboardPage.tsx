@@ -270,7 +270,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 pb-20">
+    <div className="w-full p-4 md:p-8 space-y-8 pb-20">
 
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">

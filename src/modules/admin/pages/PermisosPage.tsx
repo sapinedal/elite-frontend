@@ -77,7 +77,7 @@ export default function PermisosPage() {
   const totalPermissions = catalog?.all.length || 0;
 
   return (
-    <div className="max-w-7xl mx-auto p-6 md:p-8 space-y-8 animate-fade-in">
+    <div className="w-full p-6 md:p-8 space-y-8 animate-fade-in">
       
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
