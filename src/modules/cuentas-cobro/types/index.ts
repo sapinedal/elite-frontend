@@ -30,7 +30,8 @@ export interface CuentaCobroTipo {
 
 export interface CuentaCobroCatalogs {
   tipos: CuentaCobroTipo[];
-  projects: { id: number; name: string; towers: { id: number; name: string }[] }[];
+  /** is_indirect: frente indirecto (ej. INDIRECTOS), sigue el flujo de General / Indirectos */
+  projects: { id: number; name: string; towers: { id: number; name: string; is_indirect: boolean }[] }[];
   contracts: { id: number; project_id: number; contract_code: string; contractor_name: string }[];
   contractors: { id: number; name: string; nit: string | null }[];
   max_upload_mb: number;
@@ -63,7 +64,7 @@ export interface CuentaCobroProgressStep {
 
 export interface CuentaCobroHistoryEntry {
   id: number;
-  action: 'radicada' | 'aprobado' | 'devuelto' | 'reenviada' | 'sin_multifox' | 'requiere_multifox' | 'multifox' | 'documento' | 'documento_eliminado' | 'contabilidad_aprobada' | 'contabilidad_devuelta' | 'eliminada';
+  action: 'radicada' | 'aprobado' | 'devuelto' | 'reenviada' | 'sin_multifox' | 'requiere_multifox' | 'multifox' | 'documento' | 'documento_eliminado' | 'contabilidad_aprobada' | 'contabilidad_devuelta' | 'flujo_indirecto' | 'eliminada';
   stage: string | null;
   stage_label: string | null;
   comment: string | null;
@@ -96,8 +97,12 @@ export interface CuentaCobro {
   current_stage: CuentaCobroStageKey | null;
   current_stage_label: string | null;
   returned_stage_label: string | null;
-  /** Directa (con frente): Cargue ERP -> Factura -> Liquidación ERP en lugar de Multifox */
+  /** Directa (frente no indirecto): Cargue ERP -> Factura -> Liquidación ERP. Indirecta: directo a Contabilidad */
   is_directa: boolean;
+  /** Pasó (o está pasando) por el cargue ERP / factura / liquidación */
+  uses_erp_flow: boolean;
+  /** Indirecta del flujo anterior, con revisión / cargue de Multifox */
+  uses_multifox_flow: boolean;
   current_step: CuentaCobroStepKey | null;
   current_step_label: string | null;
   current_step_number_label: string | null;

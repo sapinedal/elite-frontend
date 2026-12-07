@@ -18,9 +18,10 @@ interface TowerForm {
   code: string;
   floors: string;
   apartments_per_floor: string;
+  is_indirect: boolean;
 }
 
-const EMPTY_FORM: TowerForm = { name: '', code: '', floors: '', apartments_per_floor: '' };
+const EMPTY_FORM: TowerForm = { name: '', code: '', floors: '', apartments_per_floor: '', is_indirect: false };
 
 /** Número del apartamento: piso × 100 + consecutivo (piso 12 → 1201). */
 const unitNumber = (floor: number, index: number) => floor * 100 + index;
@@ -71,6 +72,7 @@ export const ProjectTowersModal: React.FC<ProjectTowersModalProps> = ({ isOpen, 
       code: tower.code ?? '',
       floors: tower.floors ? String(tower.floors) : '',
       apartments_per_floor: tower.apartments_per_floor ? String(tower.apartments_per_floor) : '',
+      is_indirect: !!tower.is_indirect,
     });
     setError(null);
   };
@@ -100,6 +102,7 @@ export const ProjectTowersModal: React.FC<ProjectTowersModalProps> = ({ isOpen, 
       code: form.code.trim() || null,
       floors: hasLayout ? floors : null,
       apartments_per_floor: hasLayout ? perFloor : null,
+      is_indirect: form.is_indirect,
     };
 
     try {
@@ -190,6 +193,7 @@ export const ProjectTowersModal: React.FC<ProjectTowersModalProps> = ({ isOpen, 
                         <p className="text-sm font-black text-slate-800 truncate">
                           {tower.name}
                           {tower.code && <span className="ml-2 px-2 py-0.5 bg-slate-100 text-slate-500 rounded-md text-[10px] font-black uppercase">{tower.code}</span>}
+                          {tower.is_indirect && <span className="ml-2 px-2 py-0.5 bg-orange-50 text-[#EE9D4C] rounded-md text-[10px] font-black uppercase">Indirecto</span>}
                         </p>
                         <p className="text-[11px] font-bold text-slate-400 mt-0.5">
                           {tower.floors && tower.apartments_per_floor
@@ -238,6 +242,13 @@ export const ProjectTowersModal: React.FC<ProjectTowersModalProps> = ({ isOpen, 
                     <input className={inputClass} type="number" inputMode="numeric" min={1} max={99} placeholder="10" value={form.apartments_per_floor} onChange={e => setForm(f => ({ ...f, apartments_per_floor: e.target.value }))} />
                   </div>
                 </div>
+                <label className="flex items-start gap-2.5 p-3 bg-white border border-slate-200 rounded-2xl cursor-pointer">
+                  <input type="checkbox" className="mt-0.5" checked={form.is_indirect} onChange={e => setForm(f => ({ ...f, is_indirect: e.target.checked }))} />
+                  <span>
+                    <span className="block text-xs font-black text-slate-700">Frente indirecto</span>
+                    <span className="block text-[11px] font-bold text-slate-400">Sus cuentas de cobro van Director de Obra → Gerencia → Contabilidad, sin cargue ni liquidación ERP.</span>
+                  </span>
+                </label>
                 {hasLayout && perFloor <= 99 && (
                   <p className="text-[11px] font-bold text-slate-500">
                     {floors * perFloor} apartamentos: del {unitNumber(1, 1)} al {unitNumber(floors, perFloor)} (piso 1: {unitNumber(1, 1)}–{unitNumber(1, perFloor)}).

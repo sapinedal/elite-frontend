@@ -36,6 +36,8 @@ export interface ProjectTower {
   name: string;
   code?: string | null;
   description?: string | null;
+  /** Frente indirecto: sus cuentas de cobro siguen el flujo de General / Indirectos (sin cargue ERP) */
+  is_indirect?: boolean;
   floors: number | null;
   apartments_per_floor: number | null;
 }
@@ -43,6 +45,7 @@ export interface ProjectTower {
 export interface SaveTowerDTO {
   name: string;
   code?: string | null;
+  is_indirect?: boolean;
   floors: number | null;
   apartments_per_floor: number | null;
 }

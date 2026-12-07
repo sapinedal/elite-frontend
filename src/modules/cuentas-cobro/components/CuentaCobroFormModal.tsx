@@ -10,6 +10,8 @@ import { AttachmentsInput } from '../../../components/ui/AttachmentsInput';
 import { useContractorContracts } from '../../contratacion/hooks/useContractorContracts';
 import type { CuentaCobro, CuentaCobroCatalogs, CuentaCobroPayload, CuentaCobroTipo } from '../types';
 
+const GENERAL = 'general' as const;
+
 interface CuentaCobroFormModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -22,8 +24,9 @@ interface CuentaCobroFormModalProps {
 }
 
 /**
- * Radicación de la cuenta de cobro: tipo (define si exige adjuntos, ej. SST o Gestión ambiental), proyecto y
- * frente, proveedor, contrato opcional, valor, la cuenta de cobro y sus adjuntos.
+ * Radicación de la cuenta de cobro: tipo, proyecto, frente (o General / Indirectos), proveedor, contrato opcional,
+ * valor, la cuenta de cobro y sus adjuntos. El frente define el flujo: las indirectas (sin frente o con un frente
+ * indirecto) van Director de Obra -> Gerencia -> Contabilidad y siempre llevan anexo; las directas siguen el ERP.
  */
 export const CuentaCobroFormModal: React.FC<CuentaCobroFormModalProps> = ({ isOpen, ...props }) => (
   // Se monta en cada apertura (`key`), así el formulario arranca limpio
@@ -38,7 +41,9 @@ const FormContent: React.FC<Omit<CuentaCobroFormModalProps, 'isOpen'>> = ({ onCl
   const [newTipo, setNewTipo] = useState({ name: '', requires_attachment: false, attachment_hint: '' });
   const [savingTipo, setSavingTipo] = useState(false);
   const [tipoError, setTipoError] = useState<string | null>(null);
-  const [location, setLocation] = useState(cuenta ? `${cuenta.project_id}:${cuenta.tower_id ?? ''}` : '');
+  const [projectId, setProjectId] = useState<number | null>(cuenta?.project_id ?? null);
+  // GENERAL = General / Indirectos (sin frente); null = aún no se elige
+  const [frente, setFrente] = useState<number | typeof GENERAL | null>(cuenta ? cuenta.tower_id ?? GENERAL : null);
   const [contractId, setContractId] = useState<number | null>(cuenta?.contract_id ?? null);
   const [contractorId, setContractorId] = useState<number | null>(cuenta?.contractor_id ?? null);
   const [documentNumber, setDocumentNumber] = useState(cuenta?.document_number ?? '');
@@ -84,12 +89,18 @@ const FormContent: React.FC<Omit<CuentaCobroFormModalProps, 'isOpen'>> = ({ onCl
     }
   };
   const existingAttachments = cuenta?.adjuntos?.length ?? 0;
-  const [projectId, towerId] = location.split(':').map((v) => (v ? Number(v) : null));
 
-  // Una opción por cada frente (torre) de cada proyecto
-  const locationOptions = useMemo(() => (catalogs?.projects ?? []).flatMap((p) => p.towers.length
-    ? [{ value: `${p.id}:`, label: 'General / Indirectos', sublabel: p.name }, ...p.towers.map((t) => ({ value: `${p.id}:${t.id}`, label: t.name, sublabel: p.name }))]
-    : [{ value: `${p.id}:`, label: 'General / Indirectos', sublabel: p.name }]), [catalogs]);
+  const project = (catalogs?.projects ?? []).find((p) => p.id === projectId) ?? null;
+  const towerId = typeof frente === 'number' ? frente : null;
+  const tower = project?.towers.find((t) => t.id === towerId) ?? null;
+  // Sin frente o con un frente indirecto: Director de Obra -> Gerencia -> Contabilidad, con anexo obligatorio
+  const isIndirect = frente === GENERAL || !!tower?.is_indirect;
+  const attachmentRequired = (frente !== null && isIndirect) || !!tipo?.requires_attachment;
+
+  const frenteOptions = useMemo(() => [
+    { value: GENERAL, label: 'General / Indirectos', sublabel: 'Sin frente · va directo a Contabilidad' },
+    ...(project?.towers ?? []).map((t) => ({ value: t.id, label: t.name, sublabel: t.is_indirect ? 'Indirecto · va directo a Contabilidad' : 'Directo · cargue y liquidación ERP' })),
+  ], [project]);
 
   // Contratos del proveedor elegido en el proyecto elegido (los filtra el backend). Al corregir una cuenta devuelta
   // se conserva su contrato aunque todavía no tenga proveedor asignado.
@@ -122,11 +133,15 @@ const FormContent: React.FC<Omit<CuentaCobroFormModalProps, 'isOpen'>> = ({ onCl
 
   const handleSubmit = async () => {
     if (!tipoId) return setError('Elige el tipo de cuenta de cobro.');
-    if (!projectId) return setError('Elige el proyecto y el frente.');
+    if (!projectId) return setError('Elige el proyecto.');
+    if (frente === null) return setError('Elige el frente o General / Indirectos.');
     if (!contractorId) return setError('Elige el proveedor.');
     if (!documentNumber.trim()) return setError('Indica el número de la cuenta de cobro.');
     if (!parseMoney(amount)) return setError('Indica el valor.');
     if (!isResubmit && !file) return setError('Adjunta la cuenta de cobro.');
+    if (isIndirect && existingAttachments + attachments.length === 0) {
+      return setError('Las cuentas de cobro de General / Indirectos requieren el archivo anexo.');
+    }
     if (tipo?.requires_attachment && existingAttachments + attachments.length === 0) {
       return setError(`Las cuentas de cobro de ${tipo.name} requieren adjunto${tipo.attachment_hint ? `: ${tipo.attachment_hint}` : ''}.`);
     }
@@ -167,7 +182,7 @@ const FormContent: React.FC<Omit<CuentaCobroFormModalProps, 'isOpen'>> = ({ onCl
     }
   };
 
-  const lastReturn = cuenta?.history?.find((h) => h.action === 'devuelto');
+  const lastReturn = cuenta?.history?.find((h) => h.action === 'devuelto' || h.action === 'contabilidad_devuelta');
 
   return (
     <ModalShell
@@ -175,7 +190,7 @@ const FormContent: React.FC<Omit<CuentaCobroFormModalProps, 'isOpen'>> = ({ onCl
       onClose={() => !submitting && onClose()}
       icon={isResubmit ? <RotateCcw size={24} /> : <Receipt size={24} />}
       title={isResubmit ? 'Corregir y reenviar cuenta de cobro' : 'Radicar cuenta de cobro'}
-      subtitle={isResubmit ? cuenta.code : 'Director de Obra · Gerencia · Multifox'}
+      subtitle={isResubmit ? cuenta.code : 'Director de Obra · Gerencia · Contabilidad'}
       footer={
         <button type="button" onClick={handleSubmit} disabled={submitting}
           className="w-full px-6 py-3.5 bg-[#004C6C] hover:bg-[#003a53] text-white rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-60">
@@ -216,13 +231,42 @@ const FormContent: React.FC<Omit<CuentaCobroFormModalProps, 'isOpen'>> = ({ onCl
         </div>
         <CustomSelect
           pyClass="py-3.5"
-          label="Proyecto / Frente *"
-          placeholder="Selecciona el proyecto y el frente"
+          label="Proyecto *"
+          placeholder="Selecciona el proyecto"
           disabled={submitting}
-          options={locationOptions}
-          value={location}
-          onChange={(v) => { setLocation(String(v)); setContractId(null); }}
+          options={(catalogs?.projects ?? []).map((p) => ({ value: p.id, label: p.name }))}
+          value={projectId}
+          onChange={(v) => {
+            const id = Number(v);
+            // Otro proyecto: el frente y el contrato elegidos ya no aplican
+            if (id !== projectId) { setFrente(null); setContractId(null); }
+            setProjectId(id);
+          }}
         />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        <CustomSelect
+          pyClass="py-3.5"
+          label="Frente *"
+          placeholder={projectId ? 'Selecciona el frente o General / Indirectos' : 'Primero elige el proyecto'}
+          disabled={submitting || !projectId}
+          options={frenteOptions}
+          value={frente}
+          onChange={(v) => setFrente(v === GENERAL ? GENERAL : Number(v))}
+        />
+        {frente !== null && (
+          <div className="md:mt-6 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-600">
+            <p className="font-black text-[10px] uppercase tracking-widest text-[#004C6C] mb-1">
+              {isIndirect ? 'Flujo General / Indirectos' : 'Flujo de frente directo'}
+            </p>
+            <p className="font-bold">
+              {isIndirect
+                ? 'Director de Obra → Gerencia → Contabilidad → Cuadro de pagos. Requiere la cuenta de cobro y el archivo anexo.'
+                : 'Director de Obra → Gerencia → Cargue ERP → Factura → Liquidación ERP → Contabilidad.'}
+            </p>
+          </div>
+        )}
       </div>
 
       {newTipoOpen && (
@@ -331,7 +375,7 @@ const FormContent: React.FC<Omit<CuentaCobroFormModalProps, 'isOpen'>> = ({ onCl
 
       <div className="space-y-2">
         <label className={labelClass}>
-          Adjuntos {tipo?.requires_attachment ? '*' : '(opcional)'}
+          {isIndirect && frente !== null ? 'Archivo anexo' : 'Adjuntos'} {attachmentRequired ? '*' : '(opcional)'}
           {existingAttachments > 0 && ` · ya tiene ${existingAttachments}`}
         </label>
         <AttachmentsInput files={attachments} onChange={setAttachments} maxMb={maxMb} onError={setError} disabled={submitting}

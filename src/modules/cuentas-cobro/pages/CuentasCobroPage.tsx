@@ -20,8 +20,9 @@ import type { CuentaCobroDocumentPayload, CuentaCobro, CuentaCobroMultifoxPayloa
 type Tab = CuentaCobroScope | 'tipos';
 
 /**
- * Cuentas de cobro: se radican (con adjuntos si el tipo los exige), las aprueban el Director de Obra y Gerencia,
- * Paula decide si requieren Multifox y pasan al cuadro de pagos. Incluye el CRUD de tipos.
+ * Cuentas de cobro: se radican (con anexo en las indirectas o si el tipo lo exige), las aprueban el Director de Obra
+ * y Gerencia y luego Contabilidad (las directas pasan antes por cargue ERP, factura y liquidación). Incluye el CRUD
+ * de tipos. La pestaña Multifox queda para las indirectas del flujo anterior.
  */
 export default function CuentasCobroPage() {
   const { showNotification } = useNotification();
@@ -102,7 +103,8 @@ export default function CuentasCobroPage() {
   const handleReviewAccounting = async (id: number, decision: 'aprobar' | 'devolver', comment?: string, amount?: number | null) => {
     const cuenta = await reviewAccounting(id, decision, comment, amount);
     showNotification(decision === 'aprobar' ? `${cuenta.code} aprobada: pasó al cuadro de pagos.`
-      : cuenta.is_directa ? `${cuenta.code} devuelta a la liquidación ERP.` : `${cuenta.code} devuelta a Multifox.`, 'success');
+      : cuenta.status === 'devuelta' ? `${cuenta.code} devuelta a quien la radicó.`
+        : cuenta.current_step ? `${cuenta.code} devuelta a la liquidación ERP.` : `${cuenta.code} devuelta a Multifox.`, 'success');
     return cuenta;
   };
 
@@ -162,7 +164,7 @@ export default function CuentasCobroPage() {
         <div className="space-y-1">
           <CuentaCobroStatusBadge status={c.status} label={c.status_label} />
           {c.status === 'en_pagos' && (
-            <p className="text-[11px] font-bold text-slate-500 whitespace-nowrap">{c.is_directa ? 'Directa · liquidada en ERP' : c.multifox_number ? `Multifox N.º ${c.multifox_number}` : 'Sin Multifox'}</p>
+            <p className="text-[11px] font-bold text-slate-500 whitespace-nowrap">{c.uses_erp_flow ? 'Directa · liquidada en ERP' : c.multifox_number ? `Multifox N.º ${c.multifox_number}` : c.uses_multifox_flow ? 'Sin Multifox' : 'General / Indirectos'}</p>
           )}
         </div>
       ),
@@ -196,7 +198,7 @@ export default function CuentasCobroPage() {
           <div>
             <h1 className="text-2xl md:text-3xl font-black tracking-tight">Cuentas de cobro</h1>
             <p className="text-xs font-bold text-white/60 uppercase tracking-widest mt-1">
-              Director de Obra · Gerencia · Multifox · Cuadro de pagos
+              Director de Obra · Gerencia · Contabilidad · Cuadro de pagos
             </p>
           </div>
         </div>

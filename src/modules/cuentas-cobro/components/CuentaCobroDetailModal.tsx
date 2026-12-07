@@ -56,6 +56,7 @@ const ACTION_LABELS: Record<CuentaCobroHistoryEntry['action'], { label: string; 
   documento_eliminado: { label: 'Documento eliminado', tone: 'text-rose-600' },
   contabilidad_aprobada: { label: 'Aprobada por Contabilidad', tone: 'text-green-700' },
   contabilidad_devuelta: { label: 'Devuelta por Contabilidad', tone: 'text-red-600' },
+  flujo_indirecto: { label: 'Pasó a Contabilidad (frente indirecto)', tone: 'text-[#004C6C]' },
   eliminada: { label: 'Cuenta de cobro eliminada', tone: 'text-rose-600' },
 };
 
@@ -235,10 +236,12 @@ const DetailContent: React.FC<Omit<CuentaCobroDetailModalProps, 'cuentaId'> & { 
                   ['Proyecto / Frente', `${cuenta.project?.name ?? '—'} · ${cuenta.tower?.name ?? 'General / Indirectos'}`],
                   ['Contrato', cuenta.contract?.contract_code ?? '—'],
                   ['Radicada por', `${cuenta.created_by?.name ?? '—'} · ${formatDateTime(cuenta.created_at)}`],
-                  cuenta.is_directa
+                  cuenta.uses_erp_flow
                     ? ['Flujo', 'Directa: cargue ERP, factura y liquidación ERP']
-                    : ['Multifox', cuenta.requires_multifox === null ? 'Por decidir' : cuenta.requires_multifox
-                      ? (cuenta.multifox_number ? `N.º ${cuenta.multifox_number}` : 'Requiere, pendiente de cargue') : 'No requiere'],
+                    : cuenta.uses_multifox_flow
+                      ? ['Multifox', cuenta.requires_multifox === null ? 'Por decidir' : cuenta.requires_multifox
+                        ? (cuenta.multifox_number ? `N.º ${cuenta.multifox_number}` : 'Requiere, pendiente de cargue') : 'No requiere']
+                      : ['Flujo', 'General / Indirectos: Director de Obra, Gerencia y Contabilidad'],
                 ].map(([label, value]) => (
                   <div key={label}>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
@@ -369,7 +372,7 @@ const DetailContent: React.FC<Omit<CuentaCobroDetailModalProps, 'cuentaId'> & { 
             )}
 
             {/* Directa: esperando la factura desde Facturas del mes */}
-            {cuenta.is_directa && cuenta.current_step === 'factura' && (
+            {cuenta.current_step === 'factura' && (
               <div className="bg-amber-50 border border-amber-100 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p className="text-sm font-bold text-amber-700">
                   Cargue ERP listo. {cuenta.created_by?.name ?? 'Quien la radicó'} debe asociar la factura desde Facturas del mes; luego sigue la liquidación ERP.
@@ -417,7 +420,7 @@ const DetailContent: React.FC<Omit<CuentaCobroDetailModalProps, 'cuentaId'> & { 
             {cuenta.can_review_accounting && (
               <AccountingReviewPanel
                 subject={`Cuenta de cobro ${cuenta.code}${cuenta.multifox_number ? ` (Multifox N.º ${cuenta.multifox_number})` : cuenta.requires_multifox === false ? ' (no requiere Multifox)' : ''}`}
-                returnsTo={cuenta.is_directa ? 'la liquidación ERP' : 'Multifox'}
+                returnsTo={cuenta.uses_erp_flow ? 'la liquidación ERP' : cuenta.uses_multifox_flow ? 'Multifox' : `quien la radicó (${cuenta.created_by?.name ?? 'el residente'})`}
                 approvesTo="el cuadro de pagos"
                 askAmount
                 amountLabel="Valor a pagar"
