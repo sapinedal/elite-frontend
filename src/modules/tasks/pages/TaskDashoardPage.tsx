@@ -167,6 +167,11 @@ export default function TaskDashboardPage() {
         loadDashboardData();
     }, [activeProjectId, isLoadingProjects]);
 
+    // Responsables ofrecidos en el filtro: al elegir un área, solo las personas de esa área
+    const areaUsers = selectedAreaId === 'Todo'
+        ? users
+        : users.filter(u => String(u.area_id) === selectedAreaId);
+
     // Sin proyecto activo no hay tareas que mostrar
     const projectTasks = activeProjectId ? tasks : [];
 
@@ -352,18 +357,25 @@ export default function TaskDashboardPage() {
                             ...areas.map(a => ({ value: a.id.toString(), label: a.name }))
                         ]}
                         value={selectedAreaId}
-                        onChange={val => setSelectedAreaId(val)}
+                        onChange={val => {
+                            setSelectedAreaId(val);
+                            // Si el responsable elegido no pertenece a la nueva área, se quita
+                            const keepUser = val === 'Todo' || users.some(
+                                u => u.id.toString() === selectedUserId && String(u.area_id) === val
+                            );
+                            if (!keepUser) setSelectedUserId('Todo');
+                        }}
                     />
                 </div>
 
                 <div>
                     <CustomSelect
                         label="Responsable"
-                        placeholder="Todos los responsables"
+                        placeholder={selectedAreaId !== 'Todo' && areaUsers.length === 0 ? 'Sin responsables en esta área' : 'Todos los responsables'}
                         searchPlaceholder="Buscar responsable..."
                         options={[
                             { value: 'Todo', label: 'Todos los responsables' },
-                            ...users.map(u => ({
+                            ...areaUsers.map(u => ({
                                 value: u.id.toString(),
                                 label: u.name,
                                 sublabel: u.position?.name ? `${u.position.name} • ${u.email || ''}` : u.email

@@ -96,6 +96,8 @@ export interface TaskStats {
   completed: number;
   waiting: number;
   critical: number;
+  // Abiertas con fecha programada de fin anterior a hoy
+  overdue?: number;
 }
 
 export interface PaginatedTasksResponse {

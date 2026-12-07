@@ -9,6 +9,7 @@ import {
   PlayCircle,
   Clock,
   PauseCircle,
+  CalendarX2,
   Search,
   SlidersHorizontal,
   ChevronLeft,
@@ -81,9 +82,9 @@ export default function TasksPage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Las tarjetas funcionan como filtros combinables: se pueden activar varios estados
-  // a la vez y sumarles "Críticas" (P0). "Totales" quita toda la segmentación.
-  type CardKey = 'all' | 'todo' | 'waiting' | 'in_progress' | 'completed' | 'critical';
-  const cardStatus: Record<Exclude<CardKey, 'all' | 'critical'>, TaskStatus> = {
+  // a la vez y sumarles "Críticas" (P0) y/o "Vencidas". "Totales" quita toda la segmentación.
+  type CardKey = 'all' | 'todo' | 'waiting' | 'in_progress' | 'completed' | 'critical' | 'overdue';
+  const cardStatus: Record<Exclude<CardKey, 'all' | 'critical' | 'overdue'>, TaskStatus> = {
     todo: 'Por hacer',
     waiting: 'En espera',
     in_progress: 'En progreso',
@@ -95,15 +96,18 @@ export default function TasksPage() {
     in_progress: 'En Progreso',
     completed: 'Completadas',
     critical: 'Críticas P0',
+    overdue: 'Vencidas',
   };
 
   const selectedStatuses = filters.status;
   const isCriticalActive = filters.priority === 'P0';
-  const hasCardFilter = selectedStatuses.length > 0 || isCriticalActive;
+  const isOverdueActive = filters.overdue;
+  const hasCardFilter = selectedStatuses.length > 0 || isCriticalActive || isOverdueActive;
 
   const isCardActive = (card: CardKey) => {
     if (card === 'all') return !hasCardFilter;
     if (card === 'critical') return isCriticalActive;
+    if (card === 'overdue') return isOverdueActive;
     return selectedStatuses.includes(cardStatus[card]);
   };
 
@@ -113,7 +117,9 @@ export default function TasksPage() {
 
   const handleCardClick = (card: CardKey) => {
     if (card === 'all') {
-      applyFilters({ status: [], priority: '' });
+      applyFilters({ status: [], priority: '', overdue: false });
+    } else if (card === 'overdue') {
+      applyFilters({ overdue: !isOverdueActive });
     } else if (card === 'critical') {
       applyFilters({ priority: isCriticalActive ? '' : 'P0' });
     } else {
@@ -226,6 +232,7 @@ export default function TasksPage() {
   const inProgressTasks = stats.in_progress;
   const completedTasks = stats.completed;
   const criticalTasks = stats.critical;
+  const overdueTasks = stats.overdue ?? 0;
 
   const filteredTasks = tasks;
 
@@ -376,8 +383,8 @@ export default function TasksPage() {
           </div>
         </div>
 
-        {/* METRICAS DE BITÁCORA - 5 clickable cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-6 gap-4">
+        {/* METRICAS DE BITÁCORA - tarjetas clicables */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-4">
 
           {/* 1. Tareas Totales */}
           <div
@@ -514,6 +521,30 @@ export default function TasksPage() {
             <div className={`h-10 w-10 rounded-[12px] flex items-center justify-center transition-all ${isCardActive('critical') ? 'bg-rose-500 text-white' : 'bg-rose-50 text-rose-600 group-hover:rotate-6'
               }`}>
               <AlertTriangle size={18} />
+            </div>
+          </div>
+
+          {/* 6. Vencidas: abiertas con fecha programada de fin ya pasada */}
+          <div
+            onClick={() => handleCardClick('overdue')}
+            title="Tareas sin completar cuya fecha programada de fin ya pasó"
+            className={`bg-white rounded-[24px] p-5 flex items-center justify-between border shadow-xs relative overflow-hidden group hover:scale-[1.02] transition-all cursor-pointer ${isCardActive('overdue')
+              ? 'border-red-700 ring-2 ring-red-700/10 bg-red-50/5'
+              : 'border-slate-100 hover:border-red-700/30'
+              }`}
+          >
+            <div className="absolute -right-6 -bottom-6 w-20 h-20 bg-red-50 rounded-full blur-2xl group-hover:bg-red-100/50 transition-all" />
+            <div className="relative z-10">
+              <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.15em] mb-1">Vencidas</p>
+              {loading ? (
+                <div className="h-8 w-12 bg-slate-100 rounded-lg animate-pulse my-0.5" />
+              ) : (
+                <p className="text-2xl font-black text-red-700 tracking-tight">{overdueTasks}</p>
+              )}
+            </div>
+            <div className={`h-10 w-10 rounded-[12px] flex items-center justify-center transition-all ${isCardActive('overdue') ? 'bg-red-700 text-white' : 'bg-red-50 text-red-700 group-hover:rotate-6'
+              }`}>
+              <CalendarX2 size={18} />
             </div>
           </div>
 

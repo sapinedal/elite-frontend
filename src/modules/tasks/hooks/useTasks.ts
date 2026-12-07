@@ -32,6 +32,7 @@ export function useTasks() {
     completed: 0,
     waiting: 0,
     critical: 0,
+    overdue: 0,
   });
 
   // Filtros activos
@@ -42,6 +43,8 @@ export function useTasks() {
     area_id: '',
     responsible_id: '',
     search: '',
+    // Solo tareas vencidas (abiertas con fecha de fin ya pasada)
+    overdue: false,
   });
 
   // Al cambiar de proyecto se vuelve a la página 1 y se quita el responsable filtrado,
@@ -60,7 +63,7 @@ export function useTasks() {
       setTasks([]);
       setTotalItems(0);
       setTotalPages(0);
-      setStats({ total: 0, todo: 0, in_progress: 0, completed: 0, waiting: 0, critical: 0 });
+      setStats({ total: 0, todo: 0, in_progress: 0, completed: 0, waiting: 0, critical: 0, overdue: 0 });
       return;
     }
 
@@ -74,7 +77,9 @@ export function useTasks() {
         per_page: perPage,
       };
       Object.entries(filters).forEach(([key, value]) => {
-        if (Array.isArray(value)) {
+        if (typeof value === 'boolean') {
+          if (value) activeFilters[key] = 'true';
+        } else if (Array.isArray(value)) {
           // Los estados múltiples viajan como lista separada por comas
           if (value.length > 0) activeFilters[key] = value.join(',');
         } else if (value !== '') {
@@ -89,7 +94,7 @@ export function useTasks() {
         setTotalItems(response.pagination.total);
         setTotalPages(response.pagination.last_page);
         if (response.stats) {
-          setStats(response.stats);
+          setStats({ overdue: 0, ...response.stats });
         }
       } else {
         // Fallback en caso de que devuelva el listado plano
@@ -162,6 +167,7 @@ export function useTasks() {
       area_id: '',
       responsible_id: '',
       search: '',
+      overdue: false,
     });
   }, []);
 
