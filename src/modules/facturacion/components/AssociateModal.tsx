@@ -24,7 +24,7 @@ type TargetType = Exclude<FacturaTargetType, 'pagos'>;
  * sale de la factura del mes (no se pide) y los soportes los carga después quien sigue en el flujo.
  * Reemplaza el cambio de nombre que hacían en Drive para indicar que la factura quedó procesada por obra.
  *
- * Cualquier documento (factura, cuenta de cobro, reembolso, cotización, nota crédito, reemplazo) se asocia a un corte,
+ * Cualquier documento (factura, cuenta de cobro, cotización, nota crédito, reemplazo; no el indirecto ni el reembolso) se asocia a un corte,
  * una orden (entrada), una cuenta de cobro o un anticipo: a un anticipo ya radicado lo legaliza (no crea otra cuenta
  * por pagar) y con un contrato se radica como anticipo nuevo (pide el proveedor si Contabilidad no lo registró; el valor
  * lo indica Contabilidad al aprobar el anticipo).

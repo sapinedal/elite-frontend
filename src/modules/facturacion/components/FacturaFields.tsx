@@ -30,7 +30,8 @@ export const FacturaFields: React.FC<FacturaFieldsProps> = ({ draft, onChange, c
         <select disabled={disabled} className={inputClass} value={draft.documentType}
           onChange={(e) => onChange({ documentType: e.target.value as FacturaDocumentType })}>
           {catalogs.document_types
-            .filter((t) => allowIndirecto || t.key !== 'indirecto' || draft.documentType === 'indirecto')
+            // Al corregir no se cambia entre el flujo de obra y el de indirectos (reembolso incluido)
+            .filter((t) => allowIndirecto || isIndirecto(t.key as FacturaDocumentType) === isIndirecto(draft.documentType))
             .map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
         </select>
       </div>
@@ -74,7 +75,7 @@ export const FacturaFields: React.FC<FacturaFieldsProps> = ({ draft, onChange, c
       )}
       {isIndirecto(draft.documentType) && (
         <p className={`text-[11px] font-bold text-amber-700 bg-amber-50 rounded-xl px-3 py-2 ${compact ? 'lg:col-span-4' : 'sm:col-span-2'}`}>
-          Indirecto: no se asocia a corte, orden ni entrada y se carga sin valor. El analista contable registra el valor al aprobarlo y pasa a cuentas por pagar (frente Indirectos).
+          {draft.documentType === 'reembolso' ? 'Reembolso (indirecto)' : 'Indirecto'}: no se asocia a corte, orden ni entrada y se carga sin valor. El analista contable registra el valor al aprobarlo y pasa a cuentas por pagar (frente Indirectos).
         </p>
       )}
       {!compact && (

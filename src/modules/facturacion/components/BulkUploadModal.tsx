@@ -5,7 +5,7 @@ import { facturacionService, getApiErrorMessage } from '../services/facturacionS
 import { matchContractor, parseInvoiceFileName } from '../utils/fileName';
 import { formatBytes, formatMaxSize } from '../../cortes/utils/format';
 import { FacturaFields } from './FacturaFields';
-import { draftError, draftToPayload, type FacturaDraft } from '../utils/draft';
+import { draftError, draftToPayload, isIndirecto, type FacturaDraft } from '../utils/draft';
 import { ModalShell, labelClass } from '../../../components/ui/ModalShell';
 import type { FacturacionCatalogs } from '../types';
 
@@ -86,7 +86,7 @@ export const BulkUploadModal: React.FC<BulkUploadModalProps> = ({ isOpen, onClos
     setRows([]);
     setError(null);
     onClose();
-    if (done.length) onUploaded(done.length, done.filter((r) => r.documentType === 'indirecto').length);
+    if (done.length) onUploaded(done.length, done.filter((r) => isIndirecto(r.documentType)).length);
   };
 
   const handleUpload = async () => {

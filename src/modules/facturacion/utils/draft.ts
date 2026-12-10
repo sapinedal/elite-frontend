@@ -17,11 +17,14 @@ export const affectsAnother = (type: FacturaDocumentType) => type === 'nota_cred
 /** La cotización no va a cortes ni órdenes: el residente la radica como anticipo de un contrato */
 export const isAnticipo = (type: FacturaDocumentType) => type === 'cotizacion';
 
-/** El indirecto no se asocia a obra: se carga sin valor y el analista contable lo registra al aprobarlo */
-export const isIndirecto = (type: FacturaDocumentType) => type === 'indirecto';
+/**
+ * El indirecto no se asocia a obra: se carga sin valor y el analista contable lo registra al aprobarlo.
+ * Los reembolsos siempre son indirectos: siguen el mismo flujo.
+ */
+export const isIndirecto = (type: FacturaDocumentType) => type === 'indirecto' || type === 'reembolso';
 
 /** Documentos del proveedor que se asocian a una orden de compra */
-export const fitsOrden = (type: FacturaDocumentType) => type === 'factura' || type === 'cuenta_cobro' || type === 'reembolso';
+export const fitsOrden = (type: FacturaDocumentType) => type === 'factura' || type === 'cuenta_cobro';
 
 /** Valida el borrador; devuelve el mensaje de error o null */
 export const draftError = (draft: FacturaDraft): string | null => {
