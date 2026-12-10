@@ -19,11 +19,12 @@ export interface PagoCatalogs {
   can_prioritize: boolean;
   can_pay: boolean;
   can_register: boolean;
+  can_edit_amount: boolean;
 }
 
 export interface PagoMovimiento {
   id: number;
-  action: 'creada' | 'priorizada' | 'desprogramada' | 'pago' | 'nota_credito' | 'reemplazo' | 'anulada';
+  action: 'creada' | 'priorizada' | 'desprogramada' | 'pago' | 'nota_credito' | 'reemplazo' | 'anulada' | 'valor_editado';
   amount: number | null;
   payment_date: string | null;
   reference: string | null;
@@ -65,6 +66,7 @@ export interface PagoCuenta {
   can_prioritize: boolean;
   can_pay: boolean;
   can_annul: boolean;
+  can_edit_amount: boolean;
   // Solo en el detalle
   created_by?: string | null;
   movimientos?: PagoMovimiento[];

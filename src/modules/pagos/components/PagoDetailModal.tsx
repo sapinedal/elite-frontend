@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Wallet, Loader2, Download, Banknote, CalendarX2, Ban, CalendarClock } from 'lucide-react';
+import { Wallet, Loader2, Download, Banknote, CalendarX2, Ban, CalendarClock, Pencil } from 'lucide-react';
 import { formatDateTime } from '../../../utils/dateUtils';
 import { HistoryButton, HistoryModal } from '../../../components/ui/HistoryModal';
-import { formatMoney } from '../../../utils/money';
+import { formatMoney, formatMoneyInput, parseMoney } from '../../../utils/money';
 import { pagoService, getApiErrorMessage } from '../services/pagoService';
 import { PagoModalShell, inputClass } from './PagoModalShell';
 import { PagoPriorityBadge, PagoStatusBadge } from './PagoStatusBadge';
@@ -28,6 +28,7 @@ const ACTION_LABELS: Record<PagoMovimiento['action'], { label: string; tone: str
   nota_credito: { label: 'Nota crédito', tone: 'text-[#004C6C]' },
   reemplazo: { label: 'Factura reemplazada', tone: 'text-[#004C6C]' },
   anulada: { label: 'Anulada', tone: 'text-red-600' },
+  valor_editado: { label: 'Valor editado', tone: 'text-orange-600' },
 };
 
 /**
@@ -46,6 +47,9 @@ const PagoDetailContent: React.FC<Omit<PagoDetailModalProps, 'cuentaId' | 'versi
   const [busy, setBusy] = useState(false);
   const [annulling, setAnnulling] = useState(false);
   const [annulReason, setAnnulReason] = useState('');
+  const [editingAmount, setEditingAmount] = useState(false);
+  const [newAmount, setNewAmount] = useState('');
+  const [amountReason, setAmountReason] = useState('');
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -137,7 +141,7 @@ const PagoDetailContent: React.FC<Omit<PagoDetailModalProps, 'cuentaId' | 'versi
           </div>
 
           {/* Acciones */}
-          {(cuenta.can_pay || cuenta.can_prioritize || cuenta.can_annul) && (
+          {(cuenta.can_pay || cuenta.can_prioritize || cuenta.can_annul || cuenta.can_edit_amount) && (
             <div className="flex flex-wrap gap-3">
               {cuenta.can_pay && (
                 <button onClick={() => onPay(cuenta)} disabled={busy}
@@ -157,6 +161,12 @@ const PagoDetailContent: React.FC<Omit<PagoDetailModalProps, 'cuentaId' | 'versi
                   <CalendarX2 size={16} /> Desprogramar
                 </button>
               )}
+              {cuenta.can_edit_amount && !editingAmount && (
+                <button onClick={() => { setNewAmount(formatMoneyInput(String(Math.round(cuenta.amount)))); setAmountReason(''); setEditingAmount(true); }} disabled={busy}
+                  className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-white border border-slate-200 text-[#004C6C] hover:bg-slate-50 font-bold text-sm">
+                  <Pencil size={16} /> Editar valor
+                </button>
+              )}
               {cuenta.can_annul && !annulling && (
                 <button onClick={() => setAnnulling(true)} disabled={busy}
                   className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-red-50 text-red-600 hover:bg-red-100 font-bold text-sm">
@@ -165,6 +175,32 @@ const PagoDetailContent: React.FC<Omit<PagoDetailModalProps, 'cuentaId' | 'versi
               )}
             </div>
           )}
+
+          {editingAmount && (() => {
+            const value = parseMoney(newAmount) ?? 0;
+            const minimum = cuenta.paid_amount + cuenta.adjustments;
+            const invalid = value <= 0 || value < minimum || value === cuenta.amount;
+            return (
+              <div className="bg-orange-50 border border-orange-100 rounded-3xl p-5 space-y-3">
+                <div>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Nuevo valor de la factura</p>
+                  <input className={inputClass} inputMode="numeric" value={newAmount}
+                    onChange={(e) => setNewAmount(formatMoneyInput(e.target.value))} />
+                  <p className="mt-1 text-[11px] font-bold text-slate-500">
+                    Valor actual {formatMoney(cuenta.amount)}{minimum > 0 ? ` · mínimo ${formatMoney(minimum)} (pagado + notas crédito)` : ''}
+                  </p>
+                </div>
+                <textarea rows={2} className={`${inputClass} resize-none`} placeholder="Motivo del cambio (obligatorio)"
+                  value={amountReason} onChange={(e) => setAmountReason(e.target.value)} />
+                <div className="flex gap-2">
+                  <button onClick={() => setEditingAmount(false)} className="px-4 py-2.5 rounded-xl bg-white text-slate-500 font-bold text-sm">Cancelar</button>
+                  <button disabled={busy || invalid || !amountReason.trim()}
+                    onClick={() => run(() => pagoService.updateAmount(cuenta.id, value, amountReason.trim())).then(() => setEditingAmount(false))}
+                    className="px-4 py-2.5 rounded-xl bg-[#004C6C] text-white font-bold text-sm disabled:opacity-50">Guardar valor</button>
+                </div>
+              </div>
+            );
+          })()}
 
           {annulling && (
             <div className="bg-red-50 border border-red-100 rounded-3xl p-5 space-y-3">

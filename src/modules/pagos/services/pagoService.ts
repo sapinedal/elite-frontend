@@ -43,6 +43,11 @@ export const pagoService = {
     return data.data;
   },
 
+  updateAmount: async (id: number, amount: number, comment: string): Promise<PagoCuenta> => {
+    const { data } = await api.post(`${BASE}/${id}/amount`, { amount, comment });
+    return data.data;
+  },
+
   annul: async (id: number, comment: string): Promise<PagoCuenta> => {
     const { data } = await api.post(`${BASE}/${id}/annul`, { comment });
     return data.data;
