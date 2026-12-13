@@ -1,0 +1,107 @@
+export type PileStatus = 'pending' | 'digging' | 'campana' | 'done' | 'poured';
+
+export interface Axis {
+  name: string;
+  pos: number;
+  dim: string;
+}
+
+export interface Stratum {
+  id?: number;
+  name: string;
+  depth_start: number;
+  depth_end: number;
+  color: string | null;
+  pattern: 'clay' | 'gravel' | 'rock' | 'sand' | null;
+}
+
+export interface PileSummary {
+  id: number;
+  code: string;
+  name: string;
+  axis_x: string | null;
+  axis_y: string | null;
+  type: string | null;
+  shaft_d: number;
+  bell_d: number | null;
+  casing_d: number | null;
+  x: number;
+  y: number;
+  target_depth: number;
+  bell_start_depth: number;
+  current_depth: number;
+  remaining_depth: number;
+  progress_pct: number;
+  status: PileStatus;
+  status_label: string;
+  started_at: string | null;
+  last_date: string | null;
+  working_days: number;
+  avg_m_per_day: number;
+  eta_days: number | null;
+  eta_date: string | null;
+  theoretical_volume: number;
+  poured_at: string | null;
+  today_advance: number;
+}
+
+export interface ProgressLog {
+  id: number;
+  date: string;
+  depth_start: number;
+  depth_end: number;
+  advance: number;
+  notes: string | null;
+  user: string | null;
+}
+
+export interface Pour {
+  id: number;
+  date: string;
+  theoretical_volume: number | null;
+  actual_volume: number | null;
+  fc: string | null;
+  slump: string | null;
+  remision: string | null;
+  supplier: string | null;
+  notes: string | null;
+  user: string | null;
+}
+
+export interface PileDetail extends PileSummary {
+  logs: ProgressLog[];
+  pour: Pour | null;
+}
+
+export interface TowerOption {
+  id: number;
+  name: string;
+  code: string | null;
+  project: { id: number; name: string; code: string } | null;
+  piles_count: number;
+}
+
+export interface TowerDashboard {
+  tower: { id: number; name: string; code: string | null; project: { id: number; name: string; code: string } | null };
+  layout: {
+    axes_x: Axis[];
+    axes_y: Axis[];
+    default_target_depth: number;
+    default_bell_start_depth: number;
+    template: string | null;
+  } | null;
+  strata: Stratum[];
+  piles: PileSummary[];
+  kpis: {
+    total: number;
+    target_meters: number;
+    dug_meters: number;
+    progress_pct: number;
+    today_meters: number;
+    by_status: Record<PileStatus, number>;
+    active: number;
+    poured_volume: number;
+  };
+  templates: { key: string; label: string }[];
+  statuses: Record<PileStatus, string>;
+}
