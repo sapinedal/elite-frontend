@@ -5,6 +5,7 @@ import { Plus, Trash2, Save, Users, Target, ShieldAlert, ArrowLeft, List, Settin
 import { useNotification } from '../../../context/NotificationContext';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Modal } from '../../../components/ui/Modal';
+import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { userService } from '../../users/services/userService';
 import { applyDetailTableFormulas, validateFormula } from '../../../lib/formula';
 import { getErrorMessage } from '../../../lib/apiError';
@@ -1026,20 +1027,22 @@ export default function PlantillasPage() {
                                     className="w-full bg-transparent border-none p-0 text-xs font-black text-slate-700 uppercase tracking-widest outline-none focus:ring-0"
                                     placeholder="Nivel"
                                   />
-                                  <select
+                                  <CustomSelect
+                                    options={[
+                                      { value: 'optimal', label: 'Verde' },
+                                      { value: 'acceptable', label: 'Amarillo' },
+                                      { value: 'at_risk', label: 'Naranja' },
+                                      { value: 'deficient', label: 'Rojo' },
+                                    ]}
                                     value={goal.color}
-                                    onChange={e => {
+                                    onChange={v => {
                                       const updatedGoals = [...localKpis[activeKpiIdx!].indicators![activeIndIdx!].conditional_goals];
-                                      updatedGoals[gIdx].color = e.target.value as any;
+                                      updatedGoals[gIdx].color = v;
                                       handleUpdateIndicator(activeKpiIdx!, activeIndIdx!, { conditional_goals: updatedGoals });
                                     }}
-                                    className="bg-slate-50 border-none rounded-lg px-2 py-0.5 text-[9px] font-bold text-slate-400 outline-none cursor-pointer hover:bg-slate-100 transition-colors"
-                                  >
-                                    <option value="optimal">Verde</option>
-                                    <option value="acceptable">Amarillo</option>
-                                    <option value="at_risk">Naranja</option>
-                                    <option value="deficient">Rojo</option>
-                                  </select>
+                                    searchable={false}
+                                    className="flex items-center gap-1 bg-slate-50 border-none rounded-lg px-2 py-0.5 text-[9px] font-bold text-slate-400 outline-none cursor-pointer hover:bg-slate-100 transition-colors"
+                                  />
                                 </div>
                               </div>
 

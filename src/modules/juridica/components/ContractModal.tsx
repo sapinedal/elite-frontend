@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, FileText, Building2, DollarSign, ShieldCheck, Link2, Briefcase, Hash, Calendar, Loader2, Plus } from 'lucide-react';
 import { Portal } from '../../../components/ui/Portal';
+import { CustomSelect } from '../../../components/ui/CustomSelect';
 import type { Contract, CreateContractDTO, Tower, ContractType } from '../types';
 import { getErrorMessage } from '../../../lib/apiError';
 
@@ -217,17 +218,14 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                   <Building2 size={14} className="text-[#004C6C]" />
                   Proyecto *
                 </label>
-                <select
-                  value={formData.project_id || ''}
-                  onChange={(e) => setFormData({ ...formData, project_id: Number(e.target.value) || null })}
-                  className="w-full bg-slate-50/70 border border-slate-200 rounded-2xl px-5 py-3.5 text-slate-800 font-bold focus:bg-white focus:border-[#004C6C] focus:ring-4 focus:ring-blue-900/5 transition-all outline-none text-sm cursor-pointer"
-                >
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.code})
-                    </option>
-                  ))}
-                </select>
+                <CustomSelect
+                  pyClass="py-3.5"
+                  placeholder="Seleccionar proyecto"
+                  options={projects.map((p) => ({ value: p.id, label: p.name, sublabel: p.code }))}
+                  value={formData.project_id || null}
+                  onChange={(v) => setFormData({ ...formData, project_id: Number(v) || null })}
+                  searchable={projects.length > 6}
+                />
               </div>
 
               <div className="space-y-2">
@@ -235,25 +233,23 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                   <Building2 size={14} className="text-[#004C6C]" />
                   Torre / Etapa / Categoría
                 </label>
-                <select
-                  value={formData.tower_id || ''}
-                  onChange={(e) => {
-                    const selectedTower = towers.find(t => t.id === Number(e.target.value));
+                <CustomSelect
+                  pyClass="py-3.5"
+                  placeholder="Seleccionar Torre o Etapa"
+                  options={towers.map((t) => ({ value: t.id, label: t.name }))}
+                  value={formData.tower_id || null}
+                  onChange={(v) => {
+                    const selectedTower = towers.find(t => t.id === Number(v));
                     setFormData({
                       ...formData,
-                      tower_id: Number(e.target.value) || null,
+                      tower_id: Number(v) || null,
                       category: selectedTower ? selectedTower.name : formData.category
                     });
                   }}
-                  className="w-full bg-slate-50/70 border border-slate-200 rounded-2xl px-5 py-3.5 text-slate-800 font-bold focus:bg-white focus:border-[#004C6C] focus:ring-4 focus:ring-blue-900/5 transition-all outline-none text-sm cursor-pointer"
-                >
-                  <option value="">Seleccionar Torre o Etapa</option>
-                  {towers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
+                  clearable
+                  onClear={() => setFormData({ ...formData, tower_id: null })}
+                  searchable={towers.length > 6}
+                />
               </div>
             </div>
 
@@ -309,22 +305,17 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                     </button>
                   )}
                 </div>
-                <select
-                  value={formData.type}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  className="w-full bg-slate-50/70 border border-slate-200 rounded-2xl px-5 py-3.5 text-slate-800 font-bold focus:bg-white focus:border-[#004C6C] focus:ring-4 focus:ring-blue-900/5 transition-all outline-none text-sm cursor-pointer"
-                  required
-                >
-                  <option value="">Seleccionar Tipo de Contrato</option>
-                  {contractTypes.map((t) => (
-                    <option key={t.id} value={t.name}>
-                      {t.name}
-                    </option>
-                  ))}
-                  {!contractTypes.some(t => t.name === formData.type) && formData.type && (
-                    <option value={formData.type}>{formData.type}</option>
-                  )}
-                </select>
+                <CustomSelect
+                  pyClass="py-3.5"
+                  placeholder="Seleccionar Tipo de Contrato"
+                  options={[
+                    ...contractTypes.map((t) => ({ value: t.name, label: t.name })),
+                    ...(formData.type && !contractTypes.some(t => t.name === formData.type) ? [{ value: formData.type, label: formData.type }] : []),
+                  ]}
+                  value={formData.type || null}
+                  onChange={(v) => setFormData({ ...formData, type: String(v) })}
+                  searchable={contractTypes.length > 6}
+                />
               </div>
 
               <div className="space-y-2">
@@ -332,15 +323,17 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                   <ShieldCheck size={14} className="text-[#004C6C]" />
                   Estado del Contrato
                 </label>
-                <select
+                <CustomSelect
+                  pyClass="py-3.5"
+                  options={[
+                    { value: 'Vigente', label: 'Vigente' },
+                    { value: 'Por Vencer', label: 'Por Vencer (Alerta)' },
+                    { value: 'En Trámite', label: 'En Trámite' },
+                  ]}
                   value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                  className="w-full bg-slate-50/70 border border-slate-200 rounded-2xl px-5 py-3.5 text-slate-800 font-bold focus:bg-white focus:border-[#004C6C] focus:ring-4 focus:ring-blue-900/5 transition-all outline-none text-sm cursor-pointer"
-                >
-                  <option value="Vigente">Vigente</option>
-                  <option value="Por Vencer">Por Vencer (Alerta)</option>
-                  <option value="En Trámite">En Trámite</option>
-                </select>
+                  onChange={(v) => setFormData({ ...formData, status: v })}
+                  searchable={false}
+                />
               </div>
             </div>
 

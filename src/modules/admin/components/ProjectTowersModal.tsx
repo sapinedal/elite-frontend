@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { X, Building2, Plus, Edit2, Trash2, Loader2, Info, Save } from 'lucide-react';
+import { X, Building2, Plus, Edit2, Trash2, Loader2, Info, Save, History } from 'lucide-react';
+import { AuditHistoryModal } from '../../../components/audit/AuditHistoryModal';
 import { Portal } from '../../../components/ui/Portal';
 import { projectService } from '../services/projectService';
 import type { Project, ProjectTower, SaveTowerDTO } from '../types';
@@ -39,6 +40,7 @@ export const ProjectTowersModal: React.FC<ProjectTowersModalProps> = ({ isOpen, 
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | 'new' | null>(null);
   const [form, setForm] = useState<TowerForm>(EMPTY_FORM);
+  const [historyTower, setHistoryTower] = useState<ProjectTower | null>(null);
 
   const load = async (projectId: number) => {
     setIsLoading(true);
@@ -201,16 +203,21 @@ export const ProjectTowersModal: React.FC<ProjectTowersModalProps> = ({ isOpen, 
                             : 'Sin apartamentos (no aparece en FTRA)'}
                         </p>
                       </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button onClick={() => setHistoryTower(tower)} title="Historial del centro de costos" className="p-2.5 text-slate-400 hover:text-[#004C6C] hover:bg-blue-50 rounded-xl transition-all">
+                          <History size={16} />
+                        </button>
                       {canEdit && (
-                        <div className="flex items-center gap-1 shrink-0">
+                        <>
                           <button onClick={() => startEdit(tower)} title="Editar" className="p-2.5 text-slate-400 hover:text-[#EE9D4C] hover:bg-orange-50 rounded-xl transition-all">
                             <Edit2 size={16} />
                           </button>
                           <button onClick={() => handleDelete(tower)} title="Eliminar" className="p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all">
                             <Trash2 size={16} />
                           </button>
-                        </div>
+                        </>
                       )}
+                      </div>
                     </div>
                   )
                 ))}
@@ -277,6 +284,13 @@ export const ProjectTowersModal: React.FC<ProjectTowersModalProps> = ({ isOpen, 
           )}
         </div>
       </div>
+    <AuditHistoryModal
+        isOpen={historyTower !== null}
+        onClose={() => setHistoryTower(null)}
+        endpoint={historyTower ? `/v1/configuracion/towers/${historyTower.id}/historial` : null}
+        title="Historial del centro de costos"
+        subtitle={historyTower ? `${project?.name ?? ''} · ${historyTower.name}` : undefined}
+      />
     </Portal>
   );
 };

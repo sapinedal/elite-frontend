@@ -85,7 +85,7 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
         </div>
       }
     >
-      <form id="avance-form" onSubmit={submit} className="space-y-5">
+      <form id="avance-form" onSubmit={submit} autoComplete="off" className="space-y-5">
         {!editing && (
           <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl">
             {([

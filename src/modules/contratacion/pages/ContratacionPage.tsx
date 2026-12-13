@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  FileSignature, Plus, Search, FolderOpen, Edit2, Trash2, AlertTriangle, ShieldAlert, Layers, X, Tag,
+  FileSignature, Plus, Search, FolderOpen, Edit2, Trash2, AlertTriangle, ShieldAlert, Layers, X, Tag, History,
 } from 'lucide-react';
 import { DataTable } from '../../../components/ui/DataTable';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
@@ -14,6 +14,7 @@ import { ContractFormModal } from '../components/ContractFormModal';
 import { ContractDocumentsModal } from '../components/ContractDocumentsModal';
 import { ContractAlertsPanel } from '../components/ContractAlertsPanel';
 import { ContractTypesModal } from '../components/ContractTypesModal';
+import { AuditHistoryModal } from '../../../components/audit/AuditHistoryModal';
 import type { Contract, ContractPayload } from '../types';
 
 const STATUS_STYLES: Record<string, string> = {
@@ -48,6 +49,7 @@ export default function ContratacionPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingContract, setEditingContract] = useState<Contract | null>(null);
   const [documentsContractId, setDocumentsContractId] = useState<number | null>(null);
+  const [historyContract, setHistoryContract] = useState<Contract | null>(null);
   const [contractToDelete, setContractToDelete] = useState<Contract | null>(null);
   const [typesOpen, setTypesOpen] = useState(false);
 
@@ -159,6 +161,9 @@ export default function ContratacionPage() {
       className: 'text-right',
       accessor: (c: Contract) => (
         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+          <button onClick={() => setHistoryContract(c)} className="p-2 text-slate-500 hover:bg-slate-100 rounded-xl" title="Historial: quién hizo qué y cuándo">
+            <History size={17} />
+          </button>
           <button onClick={() => setDocumentsContractId(c.id)} className="p-2 text-[#004C6C] hover:bg-blue-50 rounded-xl" title="Adjuntos">
             <FolderOpen size={17} />
           </button>
@@ -350,6 +355,13 @@ export default function ContratacionPage() {
         title="Eliminar contrato"
         message={`Se eliminará el contrato ${contractToDelete?.contract_code ?? ''} de la aplicación. Los archivos se conservan en el repositorio documental.`}
         confirmText="Eliminar"
+      />
+      <AuditHistoryModal
+        isOpen={historyContract !== null}
+        onClose={() => setHistoryContract(null)}
+        endpoint={historyContract ? `/v1/contratacion/contracts/${historyContract.id}/historial` : null}
+        title="Historial del contrato"
+        subtitle={historyContract ? `${historyContract.contract_code ?? ''} · ${historyContract.contractor_name ?? ''}` : undefined}
       />
     </div>
   );

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, CircleDot, Database, Gauge, Loader2, Map as MapIcon, RefreshCw, Settings, Table2, Target, Truck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Activity, CircleDot, Gauge, History, Loader2, Map as MapIcon, RefreshCw, Settings2, Table2, Target, Truck } from 'lucide-react';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { Tabs } from '../../../components/ui/Tabs';
+import { AuditHistoryModal } from '../../../components/audit/AuditHistoryModal';
 import { useAuth } from '../../../context/AuthContext';
 import { useConfirm } from '../../../context/ConfirmContext';
 import { useNotification } from '../../../context/NotificationContext';
@@ -13,16 +15,16 @@ import { PilesTable } from '../components/PilesTable';
 import { PileDetailPanel } from '../components/PileDetailPanel';
 import { AvanceModal } from '../components/AvanceModal';
 import { VaciadoModal } from '../components/VaciadoModal';
-import { ParametrizacionPanel } from '../components/ParametrizacionPanel';
+import { ProfileModal } from '../components/ProfileModal';
 import type { PileDetail, PileStatus, PileSummary, ProgressLog, TowerDashboard, TowerOption } from '../types';
-import { STATUS_META, STATUS_ORDER } from '../constants';
+import { STATUS_META, STATUS_ORDER, TOWER_STORAGE_KEY } from '../constants';
 
-const REFRESH_MS = 30_000;
-const TOWER_KEY = 'elite.pilas.tower';
+/** Cada cuánto se consulta si hubo cambios (solo se descarga el tablero si algo cambió). */
+const REFRESH_MS = 15_000;
 
 /**
  * Módulo Técnico › Seguimiento de pilas: planta de cimentación de la torre (centro de costos),
- * ficha de cada pila, registro de avance diario y de vaciado, tabla de seguimiento y parametrización.
+ * ficha de cada pila, registro de avance diario y de vaciado, y tabla de seguimiento.
  */
 export default function PilasPage() {
   const { user } = useAuth();
@@ -43,22 +45,26 @@ export default function PilasPage() {
   const [avanceOpen, setAvanceOpen] = useState(false);
   const [editingLog, setEditingLog] = useState<ProgressLog | null>(null);
   const [pourOpen, setPourOpen] = useState(false);
-  const [template, setTemplate] = useState('');
-  const [loadingTemplate, setLoadingTemplate] = useState(false);
+  const [profileId, setProfileId] = useState<number | null>(null);
+  const [audit, setAudit] = useState<{ endpoint: string; subtitle: string } | null>(null);
+
   const selectedIdRef = useRef<number | null>(null);
   selectedIdRef.current = selected?.id ?? null;
+  const versionRef = useRef<string | null>(null);
+  const fichaRef = useRef<HTMLDivElement>(null);
 
-  // Torres del proyecto activo
+  // Torres (centros de costos) del proyecto activo
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
       setError(null);
+      setDashboard(null);
       try {
         const list = await pilasService.towers();
         if (cancelled) return;
         setTowers(list);
-        const stored = Number(localStorage.getItem(TOWER_KEY));
+        const stored = Number(localStorage.getItem(TOWER_STORAGE_KEY));
         const preferred = list.find((t) => t.id === stored) ?? list.find((t) => t.piles_count > 0) ?? list[0];
         setTowerId(preferred?.id ?? null);
         if (!preferred) setLoading(false);
@@ -78,9 +84,9 @@ export default function PilasPage() {
     if (!quiet) setLoading(true);
     try {
       const data = await pilasService.tower(id);
+      versionRef.current = data.version;
       setDashboard(data);
       setError(null);
-      if (data.templates[0]) setTemplate((t) => t || data.templates[0].key);
     } catch (err) {
       if (!quiet) setError(getErrorMessage(err, 'No se pudo cargar el seguimiento de pilas.'));
     } finally {
@@ -101,25 +107,32 @@ export default function PilasPage() {
 
   useEffect(() => {
     if (!towerId) return;
-    localStorage.setItem(TOWER_KEY, String(towerId));
+    localStorage.setItem(TOWER_STORAGE_KEY, String(towerId));
     setSelected(null);
     loadDashboard(towerId);
   }, [towerId, loadDashboard]);
 
-  // Selecciona la primera pila activa (o la primera) al cargar la torre
+  // Al cargar la torre se abre la primera pila en ejecución (o la primera)
   useEffect(() => {
-    if (!dashboard || selectedIdRef.current) return;
+    if (!dashboard || selectedIdRef.current || !dashboard.piles.length) return;
     const first = dashboard.piles.find((p) => p.status === 'digging' || p.status === 'campana') ?? dashboard.piles[0];
-    if (first) loadPile(first.id);
+    loadPile(first.id);
   }, [dashboard, loadPile]);
 
-  // Actualización automática para que todos los equipos de la obra vean lo mismo
+  // Sincronización entre equipos: se consulta una huella liviana y solo se recarga si cambió algo
   useEffect(() => {
     if (!towerId) return;
-    const timer = window.setInterval(() => {
+    const timer = window.setInterval(async () => {
       if (document.hidden) return;
-      loadDashboard(towerId, true);
-      if (selectedIdRef.current) loadPile(selectedIdRef.current, true);
+      try {
+        const version = await pilasService.version(towerId);
+        if (version !== versionRef.current) {
+          await loadDashboard(towerId, true);
+          if (selectedIdRef.current) loadPile(selectedIdRef.current, true);
+        }
+      } catch {
+        /* sin conexión momentánea: se reintenta en el siguiente ciclo */
+      }
     }, REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [towerId, loadDashboard, loadPile]);
@@ -129,21 +142,20 @@ export default function PilasPage() {
   const navigate = useCallback((dir: 1 | -1) => {
     if (!ordered.length) return;
     const idx = ordered.findIndex((p) => p.id === selectedIdRef.current);
-    const next = ordered[(idx + dir + ordered.length) % ordered.length];
-    loadPile(next.id);
+    loadPile(ordered[(idx + dir + ordered.length) % ordered.length].id);
   }, [ordered, loadPile]);
 
   // Navegación entre pilas con el teclado
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (avanceOpen || pourOpen || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (avanceOpen || pourOpen || profileId || audit || ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
       if (e.key === 'ArrowRight') navigate(1);
       if (e.key === 'ArrowLeft') navigate(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, avanceOpen, pourOpen]);
+  }, [navigate, avanceOpen, pourOpen, profileId, audit]);
 
   const afterSave = (pile: PileDetail) => {
     setSelected(pile);
@@ -153,7 +165,11 @@ export default function PilasPage() {
     if (towerId) loadDashboard(towerId, true);
   };
 
-  const selectPile = (p: PileSummary) => loadPile(p.id);
+  const selectPile = (p: PileSummary) => {
+    loadPile(p.id);
+    // Lleva la ficha a la vista sin perder la planta
+    setTimeout(() => fichaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  };
 
   const deleteLog = async (log: ProgressLog) => {
     if (!selected) return;
@@ -179,41 +195,26 @@ export default function PilasPage() {
     }
   };
 
-  const loadTemplate = async () => {
-    if (!towerId || !template) return;
-    setLoadingTemplate(true);
-    try {
-      showNotification(await pilasService.loadTemplate(towerId, template), 'success');
-      setTowers((list) => list.map((t) => (t.id === towerId ? { ...t, piles_count: 1 } : t)));
-      await loadDashboard(towerId);
-    } catch (err) {
-      showNotification(getErrorMessage(err, 'No se pudo cargar la plantilla.'), 'error');
-    } finally {
-      setLoadingTemplate(false);
-    }
-  };
-
   const kpis = dashboard?.kpis;
   const hasPiles = (dashboard?.piles.length ?? 0) > 0;
-  const towerOptions = towers.map((t) => ({ value: t.id, label: t.name, sublabel: `${t.project?.name ?? ''}${t.piles_count ? ' · con pilas' : ''}` }));
+  const towerOptions = towers.map((t) => ({ value: t.id, label: t.name, sublabel: t.piles_count ? `${t.piles_count} pilas` : 'Sin pilas cargadas' }));
 
   const tabs = [
-    { id: 'planta', label: 'Planta', icon: <MapIcon size={14} /> },
+    { id: 'planta', label: 'Planta de cimentación', icon: <MapIcon size={14} /> },
     { id: 'tabla', label: 'Tabla de seguimiento', icon: <Table2 size={14} />, count: kpis?.total },
-    ...(can('pilas.parametrizar') ? [{ id: 'parametros', label: 'Parametrización', icon: <Settings size={14} /> }] : []),
   ];
 
   const kpiCards = kpis
     ? [
         { label: 'Avance de excavación', value: `${kpis.progress_pct}%`, sub: `${kpis.dug_meters.toLocaleString('es-CO')} de ${kpis.target_meters.toLocaleString('es-CO')} m`, icon: <Gauge size={18} />, color: 'text-[#004C6C] bg-blue-50' },
-        { label: 'Excavado hoy', value: `${kpis.today_meters.toFixed(2)} m`, sub: `${kpis.active} pila(s) activas`, icon: <Activity size={18} />, color: 'text-emerald-600 bg-emerald-50' },
+        { label: 'Excavado hoy', value: `${kpis.today_meters.toFixed(2)} m`, sub: `${kpis.active} pila(s) en ejecución`, icon: <Activity size={18} />, color: 'text-orange-500 bg-orange-50' },
         { label: 'Excavadas', value: kpis.by_status.done, sub: 'listas para vaciar', icon: <Target size={18} />, color: 'text-emerald-600 bg-emerald-50' },
         { label: 'Vaciadas', value: `${kpis.by_status.poured} / ${kpis.total}`, sub: `${kpis.poured_volume.toLocaleString('es-CO')} m³ de concreto`, icon: <Truck size={18} />, color: 'text-sky-600 bg-sky-50' },
       ]
     : [];
 
   return (
-    <div className="w-full flex flex-col gap-6 py-4 md:py-6 px-4">
+    <div className="w-full flex flex-col gap-6 py-4 md:py-6 px-4 animate-fade-in">
       {/* Encabezado */}
       <div className="bg-gradient-to-r from-[#004C6C] via-[#005981] to-[#003850] p-6 md:p-8 rounded-[32px] text-white shadow-xl flex flex-col xl:flex-row xl:items-center justify-between gap-6">
         <div className="flex items-center gap-4 min-w-0">
@@ -223,25 +224,34 @@ export default function PilasPage() {
           <div className="min-w-0">
             <h1 className="text-2xl md:text-3xl font-black tracking-tight">Seguimiento de pilas</h1>
             <p className="text-xs font-bold text-white/60 uppercase tracking-widest mt-1">
-              {dashboard ? `${dashboard.tower.project?.name ?? ''} · ${dashboard.tower.name}` : 'Cimentación por torre'}
+              {dashboard ? `${dashboard.tower.project?.name ?? ''} · ${dashboard.tower.name}` : 'Cimentación por centro de costos'}
             </p>
-            <p className="text-[11px] font-semibold text-white/50 mt-1">Se actualiza sola cada 30 segundos en todos los equipos</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {towerOptions.length > 0 && (
-            <div className="w-64">
+            <div className="w-60">
               <CustomSelect
                 options={towerOptions}
                 value={towerId ?? ''}
                 onChange={(v) => setTowerId(Number(v))}
                 searchable={towerOptions.length > 6}
-                className="w-full flex items-center justify-between gap-2 bg-white text-[#004C6C] border border-white rounded-2xl px-4 py-3 text-sm font-bold shadow-sm"
+                className="w-full flex items-center justify-between gap-2 bg-white text-[#004C6C] border border-white rounded-2xl px-4 py-3 text-sm font-black shadow-sm cursor-pointer"
               />
             </div>
           )}
-          <button type="button" onClick={() => towerId && loadDashboard(towerId)} className="flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/15 text-white px-4 py-3 rounded-2xl text-sm font-bold" title="Actualizar ahora">
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Actualizar
+          {dashboard && (
+            <button type="button" onClick={() => setAudit({ endpoint: `/v1/pilas/towers/${dashboard.tower.id}/historial`, subtitle: `${dashboard.tower.name} · todas las pilas` })} className="flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/15 px-4 py-3 rounded-2xl text-sm font-bold">
+              <History size={16} /> Historial
+            </button>
+          )}
+          {can('pilas.parametrizar') && (
+            <Link to="/app/obra/pilas/parametrizacion" className="flex items-center gap-2 bg-[#EE9D4C] hover:bg-[#e08a35] px-4 py-3 rounded-2xl text-sm font-black text-white">
+              <Settings2 size={16} /> Parametrizar
+            </Link>
+          )}
+          <button type="button" onClick={() => towerId && loadDashboard(towerId)} className="flex items-center justify-center h-[46px] w-[46px] bg-white/10 hover:bg-white/20 border border-white/15 rounded-2xl" title="Actualizar ahora">
+            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
@@ -250,7 +260,7 @@ export default function PilasPage() {
 
       {!loading && !error && towers.length === 0 && (
         <div className="p-5 bg-amber-50 border border-amber-100 rounded-3xl text-sm font-bold text-amber-800">
-          El proyecto seleccionado no tiene torres creadas. Créalas en Configuración → Proyectos.
+          El proyecto seleccionado no tiene torres (centros de costos). Créalas en Configuración › Proyectos.
         </div>
       )}
 
@@ -260,27 +270,22 @@ export default function PilasPage() {
         </div>
       )}
 
-      {/* Torre sin pilas: carga de la geometría */}
+      {/* Torre sin geometría */}
       {dashboard && !hasPiles && (
-        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-8 flex flex-col md:flex-row md:items-center gap-6">
-          <div className="h-14 w-14 shrink-0 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><Database size={24} /></div>
-          <div className="flex-1">
-            <h3 className="text-lg font-black text-[#004C6C]">{dashboard.tower.name} aún no tiene pilas cargadas</h3>
-            <p className="text-sm font-semibold text-slate-500 mt-1">
-              Carga la planta de cimentación (ejes, pilas con sus diámetros y perfil geotécnico) para empezar a registrar el avance.
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-10 flex flex-col items-center text-center gap-4">
+          <div className="h-16 w-16 rounded-3xl bg-amber-50 text-[#EE9D4C] flex items-center justify-center"><MapIcon size={28} /></div>
+          <div>
+            <h3 className="text-lg font-black text-[#004C6C]">{dashboard.tower.name} aún no tiene planta de cimentación</h3>
+            <p className="text-sm font-semibold text-slate-500 mt-1 max-w-xl">
+              Para registrar avances primero se cargan los ejes y las pilas: con una plantilla, copiándolos de otra torre o creándolos uno a uno.
             </p>
           </div>
           {can('pilas.parametrizar') ? (
-            <div className="flex flex-col sm:flex-row gap-3 md:w-auto">
-              <select value={template} onChange={(e) => setTemplate(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700">
-                {dashboard.templates.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-              </select>
-              <button type="button" onClick={loadTemplate} disabled={loadingTemplate || !template} className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#004C6C] text-white text-sm font-black hover:bg-[#003850] disabled:opacity-50">
-                {loadingTemplate && <Loader2 size={16} className="animate-spin" />} Cargar geometría
-              </button>
-            </div>
+            <Link to="/app/obra/pilas/parametrizacion" className="flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-[#004C6C] text-white text-xs font-black uppercase tracking-widest hover:bg-[#003850]">
+              <Settings2 size={16} /> Ir a parametrización
+            </Link>
           ) : (
-            <p className="text-xs font-bold text-slate-400">Pide a un administrador que cargue la geometría.</p>
+            <p className="text-xs font-bold text-slate-400">Pide a un administrador que configure la planta de esta torre.</p>
           )}
         </div>
       )}
@@ -301,66 +306,59 @@ export default function PilasPage() {
             ))}
           </div>
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <Tabs items={tabs} activeTab={tab} onChange={setTab} centered={false} />
-            {tab !== 'parametros' && (
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => setFilter('all')} className={`px-3 py-2 rounded-xl text-xs font-black border ${filter === 'all' ? 'bg-[#004C6C] text-white border-[#004C6C]' : 'bg-white text-slate-500 border-slate-200'}`}>
-                  Todas · {kpis.total}
+          {/* Navegación y filtros */}
+          <div className="flex flex-col items-center gap-3">
+            <Tabs items={tabs} activeTab={tab} onChange={setTab} />
+            <div className="flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={() => setFilter('all')} className={`px-3 py-1.5 rounded-xl text-xs font-black border transition-colors ${filter === 'all' ? 'bg-[#004C6C] text-white border-[#004C6C]' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
+                Todas · {kpis.total}
+              </button>
+              {STATUS_ORDER.map((s) => (
+                <button key={s} type="button" onClick={() => setFilter(filter === s ? 'all' : s)} className={`px-3 py-1.5 rounded-xl text-xs font-black border flex items-center gap-1.5 transition-colors ${filter === s ? 'bg-[#004C6C] text-white border-[#004C6C]' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}>
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_META[s].color }} />
+                  {STATUS_META[s].label} · {kpis.by_status[s] ?? 0}
                 </button>
-                {STATUS_ORDER.map((s) => (
-                  <button key={s} type="button" onClick={() => setFilter(filter === s ? 'all' : s)} className={`px-3 py-2 rounded-xl text-xs font-black border flex items-center gap-1.5 ${filter === s ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200'}`}>
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_META[s].color }} />
-                    {STATUS_META[s].label} · {kpis.by_status[s] ?? 0}
-                  </button>
-                ))}
-              </div>
-            )}
+              ))}
+            </div>
           </div>
 
-          {tab === 'parametros' ? (
-            <ParametrizacionPanel dashboard={dashboard} onChanged={() => { if (towerId) loadDashboard(towerId, true); if (selected) loadPile(selected.id, true); }} />
+          {tab === 'planta' ? (
+            <PlantaSVG
+              piles={dashboard.piles}
+              axesX={dashboard.layout?.axes_x ?? []}
+              axesY={dashboard.layout?.axes_y ?? []}
+              selectedId={selected?.id ?? null}
+              onSelect={selectPile}
+              filter={filter}
+              title={`Plano de cimentación · ${dashboard.tower.name}`}
+            />
           ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-              <div className="xl:col-span-8 min-w-0">
-                {tab === 'planta' ? (
-                  <div className="space-y-3">
-                    <PlantaSVG piles={dashboard.piles} axesX={dashboard.layout?.axes_x ?? []} axesY={dashboard.layout?.axes_y ?? []} selectedId={selected?.id ?? null} onSelect={selectPile} filter={filter} />
-                    <div className="flex flex-wrap gap-4 px-2 text-[11px] font-bold text-slate-500">
-                      {STATUS_ORDER.map((s) => (
-                        <span key={s} className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: STATUS_META[s].color }} />{STATUS_META[s].label}</span>
-                      ))}
-                      <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border border-dashed border-slate-400" />Campana</span>
-                      <span className="ml-auto text-slate-400">Clic en una pila para ver su ficha · ← → para navegar</span>
-                    </div>
-                  </div>
-                ) : (
-                  <PilesTable piles={dashboard.piles} selectedId={selected?.id ?? null} onSelect={selectPile} filter={filter} />
-                )}
-              </div>
-              <div className="xl:col-span-4 xl:sticky xl:top-4">
-                <PileDetailPanel
-                  pile={selected}
-                  loading={pileLoading}
-                  strata={dashboard.strata}
-                  canRegister={can('pilas.registrar')}
-                  canPour={can('pilas.vaciado')}
-                  onPrev={() => navigate(-1)}
-                  onNext={() => navigate(1)}
-                  onAddProgress={() => { setEditingLog(null); setAvanceOpen(true); }}
-                  onEditLog={(log) => { setEditingLog(log); setAvanceOpen(true); }}
-                  onDeleteLog={deleteLog}
-                  onPour={() => setPourOpen(true)}
-                  onDeletePour={deletePour}
-                />
-              </div>
-            </div>
+            <PilesTable piles={dashboard.piles} selectedId={selected?.id ?? null} onSelect={selectPile} onProfile={(p) => setProfileId(p.id)} filter={filter} />
           )}
+
+          <PileDetailPanel
+            ref={fichaRef}
+            pile={selected}
+            loading={pileLoading}
+            strata={dashboard.strata}
+            canRegister={can('pilas.registrar')}
+            canPour={can('pilas.vaciado')}
+            onPrev={() => navigate(-1)}
+            onNext={() => navigate(1)}
+            onAddProgress={() => { setEditingLog(null); setAvanceOpen(true); }}
+            onEditLog={(log) => { setEditingLog(log); setAvanceOpen(true); }}
+            onDeleteLog={deleteLog}
+            onPour={() => setPourOpen(true)}
+            onDeletePour={deletePour}
+            onHistory={() => selected && setAudit({ endpoint: `/v1/pilas/piles/${selected.id}/historial`, subtitle: `${selected.name} · ${dashboard.tower.name}` })}
+          />
         </>
       )}
 
       {avanceOpen && <AvanceModal pile={selected} editing={editingLog} onClose={() => { setAvanceOpen(false); setEditingLog(null); }} onSaved={afterSave} />}
       {pourOpen && <VaciadoModal pile={selected} onClose={() => setPourOpen(false)} onSaved={afterSave} />}
+      <ProfileModal pileId={profileId} strata={dashboard?.strata ?? []} onClose={() => setProfileId(null)} />
+      <AuditHistoryModal isOpen={!!audit} onClose={() => setAudit(null)} endpoint={audit?.endpoint ?? null} subtitle={audit?.subtitle} />
     </div>
   );
 }

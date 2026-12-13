@@ -1,5 +1,6 @@
 import { useAuth } from '../context/AuthContext';
 import { useProject } from '../context/ProjectContext';
+import { CustomSelect } from '../components/ui/CustomSelect';
 import { Menu, LogOut, Building2 } from 'lucide-react';
 
 interface HeaderProps {
@@ -41,19 +42,14 @@ export default function Header({ onMenuClick }: HeaderProps) {
               title="Proyecto activo"
             >
               <Building2 size={15} className="text-[#004C6C] shrink-0" />
-              <select
+              <CustomSelect
+                options={projects.map((p) => ({ value: p.id, label: p.name }))}
                 value={activeProject.id}
-                onChange={(e) => setProjectById(e.target.value)}
+                onChange={(v) => setProjectById(String(v))}
                 disabled={projects.length < 2}
-                aria-label="Proyecto activo"
-                className="bg-transparent text-xs font-bold text-[#004C6C] outline-none cursor-pointer disabled:cursor-default min-w-0 w-full sm:w-auto max-w-[220px] md:max-w-none truncate"
-              >
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                searchable={projects.length > 6}
+                className="flex items-center gap-1.5 bg-transparent text-xs font-bold text-[#004C6C] outline-none cursor-pointer disabled:cursor-default min-w-0 max-w-[220px] md:max-w-none"
+              />
             </div>
           ) : (
             <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-2xl">

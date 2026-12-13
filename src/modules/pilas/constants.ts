@@ -28,3 +28,6 @@ export const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+
+/** Torre elegida, compartida entre el tablero y la parametrización. */
+export const TOWER_STORAGE_KEY = 'elite.pilas.tower';

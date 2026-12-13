@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownUp, Search } from 'lucide-react';
+import { ArrowDownUp, Layers, Search } from 'lucide-react';
 import type { PileStatus, PileSummary } from '../types';
 import { STATUS_META, fmtDate } from '../constants';
 
@@ -7,6 +7,7 @@ interface Props {
   piles: PileSummary[];
   selectedId: number | null;
   onSelect: (pile: PileSummary) => void;
+  onProfile: (pile: PileSummary) => void;
   filter: PileStatus | 'all';
 }
 
@@ -15,7 +16,7 @@ type SortKey = 'code' | 'status' | 'current_depth' | 'progress_pct' | 'avg_m_per
 const STATUS_RANK: Record<PileStatus, number> = { digging: 0, campana: 1, done: 2, poured: 3, pending: 4 };
 
 /** Listado maestro de pilas con búsqueda y orden por columna. */
-export function PilesTable({ piles, selectedId, onSelect, filter }: Props) {
+export function PilesTable({ piles, selectedId, onSelect, onProfile, filter }: Props) {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'status', dir: 1 });
 
@@ -44,7 +45,7 @@ export function PilesTable({ piles, selectedId, onSelect, filter }: Props) {
       <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
         <div className="relative w-full max-w-xs">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar pila, tipo o eje…" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold text-slate-700 outline-none focus:border-[#004C6C]" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar pila, tipo o eje…" autoComplete="off" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold text-slate-700 outline-none focus:border-[#004C6C]" />
         </div>
         <p className="text-xs font-bold text-slate-400 whitespace-nowrap">{rows.length} pila(s)</p>
       </div>
@@ -62,6 +63,7 @@ export function PilesTable({ piles, selectedId, onSelect, filter }: Props) {
               <th className="px-3 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Vaciado</th>
               {th('avg_m_per_day', 'm/día', 'text-right')}
               {th('eta_date', 'Fin estimado')}
+              <th className="px-3 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Perfil</th>
             </tr>
           </thead>
           <tbody>
@@ -84,6 +86,16 @@ export function PilesTable({ piles, selectedId, onSelect, filter }: Props) {
                   <td className="px-3 py-2.5 text-xs font-semibold text-slate-500 whitespace-nowrap">{fmtDate(p.poured_at)}</td>
                   <td className="px-3 py-2.5 text-right font-mono text-xs font-bold text-slate-600">{p.avg_m_per_day ? p.avg_m_per_day.toFixed(2) : '—'}</td>
                   <td className="px-3 py-2.5 text-xs font-semibold text-slate-500 whitespace-nowrap">{p.status === 'done' ? 'Lista p/ vaciar' : fmtDate(p.eta_date)}</td>
+                  <td className="px-3 py-2 text-center">
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); onProfile(p); }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black text-[#004C6C] bg-blue-50 hover:bg-[#004C6C] hover:text-white transition-colors"
+                      title={`Ver el perfil de excavación de ${p.code}`}
+                    >
+                      <Layers size={13} /> Ver perfil
+                    </button>
+                  </td>
                 </tr>
               );
             })}

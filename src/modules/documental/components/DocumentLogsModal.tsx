@@ -27,6 +27,7 @@ import { documentalService } from '../services/documentalService';
 import type { DocumentActivityLog, DocumentLogFilters } from '../types/documental.types';
 import { useEscapeToClose } from '../../../hooks/useEscapeToClose';
 import { Portal } from '../../../components/ui/Portal';
+import { CustomSelect } from '../../../components/ui/CustomSelect';
 
 interface DocumentLogsModalProps {
   isOpen: boolean;
@@ -292,27 +293,23 @@ export const DocumentLogsModal: React.FC<DocumentLogsModalProps> = ({ isOpen, on
             <form onSubmit={applyFilters} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 items-end">
               <div className="lg:col-span-1">
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Acción</label>
-                <select
+                <CustomSelect
+                  options={ACTION_OPTIONS}
                   value={draft.action ?? ''}
-                  onChange={(e) => setDraft({ ...draft, action: e.target.value })}
-                  className={inputClass}
-                >
-                  {ACTION_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
+                  onChange={(v) => setDraft({ ...draft, action: String(v ?? '') })}
+                  searchable={false}
+                  className={`${inputClass} flex items-center justify-between gap-2 text-left cursor-pointer`}
+                />
               </div>
               <div className="lg:col-span-1">
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Módulo</label>
-                <select
+                <CustomSelect
+                  options={MODULE_OPTIONS}
                   value={draft.module ?? ''}
-                  onChange={(e) => setDraft({ ...draft, module: e.target.value })}
-                  className={inputClass}
-                >
-                  {MODULE_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
+                  onChange={(v) => setDraft({ ...draft, module: String(v ?? '') })}
+                  searchable={false}
+                  className={`${inputClass} flex items-center justify-between gap-2 text-left cursor-pointer`}
+                />
               </div>
               <div className="lg:col-span-1">
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Usuario</label>

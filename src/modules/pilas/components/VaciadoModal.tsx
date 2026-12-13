@@ -64,7 +64,7 @@ export function VaciadoModal({ pile, onClose, onSaved }: Props) {
         </div>
       }
     >
-      <form id="vaciado-form" onSubmit={submit} className="space-y-5">
+      <form id="vaciado-form" onSubmit={submit} autoComplete="off" className="space-y-5">
         <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-sky-50 border border-sky-100 text-sm font-bold text-sky-900">
           <div><p className="text-[10px] uppercase tracking-widest opacity-70">Volumen teórico</p>{pile.theoretical_volume.toFixed(2)} m³</div>
           <div><p className="text-[10px] uppercase tracking-widest opacity-70">Volumen real</p>{Number.isFinite(actual) ? `${actual.toFixed(2)} m³` : '—'}</div>

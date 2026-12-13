@@ -22,6 +22,7 @@ import {
     Receipt,
     Truck,
     CircleDot,
+    Settings2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { REGISTRO_ACTIONS } from '../config/registroActions';
@@ -88,6 +89,13 @@ const eliteMenuItems: SidebarItem[] = [
                 icon: <CircleDot className="w-4 h-4" />,
                 href: '/app/obra/pilas',
                 permission: 'pilas.ver',
+            },
+            {
+                id: 'pilas-parametrizacion',
+                label: 'Parametrización de pilas',
+                icon: <Settings2 className="w-4 h-4" />,
+                href: '/app/obra/pilas/parametrizacion',
+                permission: 'pilas.parametrizar',
             },
             {
                 id: 'ftra-registro',

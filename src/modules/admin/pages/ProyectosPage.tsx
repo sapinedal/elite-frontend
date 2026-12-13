@@ -11,8 +11,10 @@ import {
   XCircle,
   Code2,
   Users,
-  Building
+  Building,
+  History
 } from 'lucide-react';
+import { AuditHistoryModal } from '../../../components/audit/AuditHistoryModal';
 import { useAuth } from '../../../context/AuthContext';
 import { ProjectUsersModal } from '../components/ProjectUsersModal';
 import { ProjectTowersModal } from '../components/ProjectTowersModal';
@@ -36,6 +38,7 @@ export default function ProyectosPage() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [usersProject, setUsersProject] = useState<Project | null>(null);
   const [towersProject, setTowersProject] = useState<Project | null>(null);
+  const [historyProject, setHistoryProject] = useState<Project | null>(null);
   const { user } = useAuth();
   // Igual que PUT /configuracion/projects/{id}/users en el backend
   const canEditProjects = ['proyectos.editar', 'configuracion.editar'].some(p => user?.permissions?.includes(p));
@@ -167,6 +170,13 @@ export default function ProyectosPage() {
               <Users size={18} />
             </button>
           )}
+          <button
+            onClick={() => setHistoryProject(project)}
+            title="Historial del proyecto"
+            className="p-3 text-slate-400 hover:text-[#004C6C] hover:bg-blue-50 rounded-2xl transition-all"
+          >
+            <History size={18} />
+          </button>
           <button
             onClick={() => setTowersProject(project)}
             title="Torres y Apartamentos"
@@ -317,6 +327,14 @@ export default function ProyectosPage() {
         onClose={() => setTowersProject(null)}
         project={towersProject}
         canEdit={canEditProjects}
+      />
+
+      <AuditHistoryModal
+        isOpen={historyProject !== null}
+        onClose={() => setHistoryProject(null)}
+        endpoint={historyProject ? `/v1/configuracion/projects/${historyProject.id}/historial` : null}
+        title="Historial del proyecto"
+        subtitle={historyProject ? `${historyProject.name} · proyecto, centros de costos, contratos y pilas` : undefined}
       />
 
       <ProjectUsersModal

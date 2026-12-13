@@ -27,13 +27,17 @@ export const FacturaFields: React.FC<FacturaFieldsProps> = ({ draft, onChange, c
     <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'lg:grid-cols-[150px_130px_minmax(0,1fr)_150px]' : ''} gap-3`}>
       <div className="space-y-1.5">
         <label className={labelClass}>Tipo *</label>
-        <select disabled={disabled} className={inputClass} value={draft.documentType}
-          onChange={(e) => onChange({ documentType: e.target.value as FacturaDocumentType })}>
-          {catalogs.document_types
+        <CustomSelect
+          pyClass="py-3"
+          disabled={disabled}
+          searchable={false}
+          options={catalogs.document_types
             // Al corregir no se cambia entre el flujo de obra y el de indirectos (reembolso incluido)
             .filter((t) => allowIndirecto || isIndirecto(t.key as FacturaDocumentType) === isIndirecto(draft.documentType))
-            .map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-        </select>
+            .map((t) => ({ value: t.key, label: t.label }))}
+          value={draft.documentType}
+          onChange={(v) => onChange({ documentType: v as FacturaDocumentType })}
+        />
       </div>
       <div className="space-y-1.5">
         <label className={labelClass}>Número *</label>

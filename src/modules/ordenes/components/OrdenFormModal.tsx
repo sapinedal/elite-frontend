@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { X, Send, ShoppingCart, AlertCircle, Loader2, RotateCcw } from 'lucide-react';
 import { Portal } from '../../../components/ui/Portal';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
+import { SuggestInput } from '../../../components/ui/SuggestInput';
 import { AttachmentsInput } from '../../../components/ui/AttachmentsInput';
 import { ordenService } from '../services/ordenService';
 import type { Orden, OrdenCatalogs, OrdenPayload } from '../types';
@@ -168,20 +169,14 @@ const OrdenFormContent: React.FC<Omit<OrdenFormModalProps, 'isOpen'>> = ({ onClo
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className={labelClass}>Capítulo *</label>
-              <input required disabled={submitting} className={inputClass} list="orden-chapters" placeholder="Ej: 03 Estructura"
-                value={form.chapter} onChange={(e) => set('chapter', e.target.value)} />
               {/* Sugiere los capítulos ya usados para escribirlos igual */}
-              <datalist id="orden-chapters">
-                {(catalogs?.chapters ?? []).map((c) => <option key={c} value={c} />)}
-              </datalist>
+              <SuggestInput required disabled={submitting} className={inputClass} placeholder="Ej: 03 Estructura"
+                value={form.chapter} onChange={(v) => set('chapter', v)} suggestions={catalogs?.chapters ?? []} />
             </div>
             <div className="space-y-2">
               <label className={labelClass}>Actividad *</label>
-              <input required disabled={submitting} className={inputClass} list="orden-activities" placeholder="Ej: Columnas piso 8"
-                value={form.activity} onChange={(e) => set('activity', e.target.value)} />
-              <datalist id="orden-activities">
-                {(catalogs?.activities ?? []).map((a) => <option key={a} value={a} />)}
-              </datalist>
+              <SuggestInput required disabled={submitting} className={inputClass} placeholder="Ej: Columnas piso 8"
+                value={form.activity} onChange={(v) => set('activity', v)} suggestions={catalogs?.activities ?? []} />
             </div>
           </div>
 

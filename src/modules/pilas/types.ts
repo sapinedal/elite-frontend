@@ -104,4 +104,21 @@ export interface TowerDashboard {
   };
   templates: { key: string; label: string }[];
   statuses: Record<PileStatus, string>;
+  version: string;
+}
+
+/** Datos editables de una pila en la parametrización. */
+export interface PileInput {
+  code: string;
+  name?: string | null;
+  axis_x?: string | null;
+  axis_y?: string | null;
+  x: number;
+  y: number;
+  type?: string | null;
+  shaft_d: number;
+  bell_d?: number | null;
+  casing_d?: number | null;
+  target_depth?: number;
+  bell_start_depth?: number;
 }

@@ -25,6 +25,7 @@ import PermisosPage from '../modules/admin/pages/PermisosPage';
 import ProveedoresPage from '../modules/admin/pages/ProveedoresPage';
 import InterventoriaPage from '../modules/obra/pages/InterventoriaPage';
 import PilasPage from '../modules/pilas/pages/PilasPage';
+import PilasParametrizacionPage from '../modules/pilas/pages/PilasParametrizacionPage';
 import ContratacionPage from '../modules/contratacion/pages/ContratacionPage';
 import CortesPage from '../modules/cortes/pages/CortesPage';
 import CortesRedirect from '../modules/cortes/pages/CortesRedirect';
@@ -82,6 +83,14 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute permission="pilas.ver">
             <PilasPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'obra/pilas/parametrizacion',
+        element: (
+          <ProtectedRoute permission="pilas.parametrizar">
+            <PilasParametrizacionPage />
           </ProtectedRoute>
         ),
       },

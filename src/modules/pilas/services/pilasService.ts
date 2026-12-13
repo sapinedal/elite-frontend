@@ -1,5 +1,5 @@
 import api from '../../../lib/axios';
-import type { PileDetail, Stratum, TowerDashboard, TowerOption } from '../types';
+import type { Axis, PileDetail, PileInput, Stratum, TowerDashboard, TowerOption } from '../types';
 
 const base = '/v1/pilas';
 
@@ -12,6 +12,11 @@ export const pilasService = {
   async tower(towerId: number): Promise<TowerDashboard> {
     const { data } = await api.get(`${base}/towers/${towerId}`);
     return data.data;
+  },
+
+  async version(towerId: number): Promise<string> {
+    const { data } = await api.get(`${base}/towers/${towerId}/version`);
+    return data.data.version;
   },
 
   async pile(pileId: number): Promise<PileDetail> {
@@ -44,7 +49,32 @@ export const pilasService = {
     return data.data;
   },
 
-  async updatePile(pileId: number, payload: Record<string, unknown>): Promise<PileDetail> {
+  async createPile(towerId: number, payload: PileInput): Promise<PileDetail> {
+    const { data } = await api.post(`${base}/towers/${towerId}/pilas`, payload);
+    return data.data;
+  },
+
+  async deletePile(pileId: number): Promise<string> {
+    const { data } = await api.delete(`${base}/piles/${pileId}`);
+    return data.message;
+  },
+
+  async updateAxes(towerId: number, axes_x: Pick<Axis, 'name' | 'pos'>[], axes_y: Pick<Axis, 'name' | 'pos'>[]): Promise<string> {
+    const { data } = await api.put(`${base}/towers/${towerId}/ejes`, { axes_x, axes_y });
+    return data.message;
+  },
+
+  async copyGeometry(towerId: number, sourceTowerId: number): Promise<string> {
+    const { data } = await api.post(`${base}/towers/${towerId}/copiar`, { source_tower_id: sourceTowerId });
+    return data.message;
+  },
+
+  async clearGeometry(towerId: number): Promise<string> {
+    const { data } = await api.delete(`${base}/towers/${towerId}/geometria`);
+    return data.message;
+  },
+
+  async updatePile(pileId: number, payload: Partial<PileInput>): Promise<PileDetail> {
     const { data } = await api.put(`${base}/piles/${pileId}`, payload);
     return data.data;
   },

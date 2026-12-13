@@ -29,6 +29,7 @@ import {
 
 
 import { useConfirm } from '../../../context/ConfirmContext';
+import { CustomSelect } from '../../../components/ui/CustomSelect';
 export default function ContratosPage() {
   const confirm = useConfirm();
   const { projects: contextProjects, activeProject, setProjectById } = useProject();
@@ -275,21 +276,17 @@ export default function ContratosPage() {
             <Building2 className="w-5 h-5 text-white/80" />
             <div className="flex flex-col">
               <span className="text-[9px] uppercase font-black text-white/50 tracking-wider">Proyecto Seleccionado</span>
-              <select
+              <CustomSelect
+                options={contextProjects.map((p) => ({ value: p.id, label: p.name }))}
                 value={selectedProjectId}
-                onChange={(e) => {
-                  const val = e.target.value;
+                onChange={(v) => {
+                  const val = String(v);
                   setSelectedProjectId(val);
                   setProjectById(val);
                 }}
-                className="bg-transparent text-xs font-black text-white outline-none cursor-pointer pr-2"
-              >
-                {contextProjects.map((p) => (
-                  <option key={p.id} value={p.id} className="text-slate-800 font-bold">
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                searchable={contextProjects.length > 6}
+                className="flex items-center gap-1.5 bg-transparent text-xs font-black text-white outline-none cursor-pointer pr-2"
+              />
             </div>
           </div>
 

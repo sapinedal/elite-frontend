@@ -23,6 +23,7 @@ import type {
 import { getErrorMessage } from '../../../lib/apiError';
 import { useEscapeToClose } from '../../../hooks/useEscapeToClose';
 import { Portal } from '../../../components/ui/Portal';
+import { CustomSelect } from '../../../components/ui/CustomSelect';
 
 interface FolderRestrictionsModalProps {
   isOpen: boolean;
@@ -205,19 +206,15 @@ export const FolderRestrictionsModal: React.FC<FolderRestrictionsModalProps> = (
                     activo en el encabezado. Las carpetas transversales se ven en todos los proyectos.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2">
-                    <select
-                      value={projectChoice}
-                      onChange={(e) => setProjectChoice(e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#EE9D4C]/40"
-                      aria-label="Proyecto de la carpeta"
-                    >
-                      <option value="">Transversal (todos los proyectos)</option>
-                      {projects.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex-1 min-w-0">
+                      <CustomSelect
+                        options={[{ value: '', label: 'Transversal (todos los proyectos)' }, ...projects.map((p) => ({ value: String(p.id), label: p.name }))]}
+                        value={projectChoice}
+                        onChange={(v) => setProjectChoice(String(v ?? ''))}
+                        searchable={projects.length > 6}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white text-left cursor-pointer"
+                      />
+                    </div>
                     <button
                       type="button"
                       disabled={isSavingProject || projectChoice === String(projectOf(editingPath)?.project_id ?? '')}
