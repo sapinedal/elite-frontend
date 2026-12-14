@@ -51,6 +51,45 @@ export const taskService = {
   },
 
   /**
+   * Áreas cuyo reporte de tiempos puede descargar el usuario (según sus permisos).
+   */
+  getTimeReportAreas: async (): Promise<{ id: number; name: string }[]> => {
+    const { data } = await api.get('/v1/tasks/time-report/options');
+    return data.areas ?? [];
+  },
+
+  /**
+   * Descarga el Excel de tiempos de un área: resumen por persona y detalle por tarea.
+   */
+  downloadTimeReport: async (params: { area_id: number; from: string; to: string; all_projects?: boolean }): Promise<void> => {
+    try {
+      const response = await api.get('/v1/tasks/time-report', {
+        params: { ...params, all_projects: params.all_projects ? 1 : 0 },
+        responseType: 'blob',
+      });
+      const name = /filename="?([^";]+)"?/.exec(response.headers['content-disposition'] ?? '')?.[1]
+        ?? `Tiempos de tareas ${params.from} a ${params.to}.xlsx`;
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = decodeURIComponent(name);
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error: any) {
+      // Con responseType blob el error llega como Blob: se convierte a JSON para mostrar el mensaje del backend
+      const data = error?.response?.data;
+      if (data instanceof Blob) {
+        try {
+          error.response.data = JSON.parse(await data.text());
+        } catch {
+          /* respuesta no JSON */
+        }
+      }
+      throw error;
+    }
+  },
+
+  /**
    * Añade un comentario de seguimiento de daily a la tarea.
    */
   addObservation: async (taskId: number, observation: string): Promise<TaskObservation> => {

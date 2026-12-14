@@ -13,13 +13,16 @@ import {
   Search,
   SlidersHorizontal,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Timer
 } from 'lucide-react';
 import { useTasks } from '../hooks/useTasks';
 import { TaskTable } from '../components/TaskTable';
 import { TaskModal } from '../components/TaskModal';
 import { DailyObservationsModal } from '../components/DailyObservationsModal';
 import { AuditLogModal } from '../components/AuditLogModal';
+import { TimeReportModal } from '../components/TimeReportModal';
+import { useAuth } from '../../../context/AuthContext';
 import type { Task, TaskStatus } from '../types';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { Pagination } from '../../../components/ui/Pagination';
@@ -31,6 +34,9 @@ export default function TasksPage() {
   const confirm = useConfirm();
   const { showNotification } = useNotification();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canTimeReport = !!user?.permissions?.some(p => p === 'bitacora.reporte_tiempos' || p === 'bitacora.reporte_tiempos_todas');
+  const [isTimeReportOpen, setIsTimeReportOpen] = useState(false);
 
   // Todo el personal puede acceder, crear, asignar y editar tareas en la bitácora
   const isEditor = true;
@@ -371,6 +377,15 @@ export default function TasksPage() {
               <BarChart3 size={16} className="text-[#004C6C]" />
               Ver Dashboard
             </button>
+            {canTimeReport && (
+              <button
+                onClick={() => setIsTimeReportOpen(true)}
+                className="flex items-center justify-center gap-2 px-5 py-3.5 bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#004C6C] hover:border-[#004C6C]/30 rounded-[20px] font-black text-xs uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
+              >
+                <Timer size={16} className="text-[#004C6C]" />
+                Reporte de tiempos
+              </button>
+            )}
             <button
               onClick={handleAddNewTaskClick}
               disabled={!activeProject}
@@ -610,6 +625,12 @@ export default function TasksPage() {
       {/* MODALES DE SOPORTE */}
  
       {/* 1. Modal Creación / Edición */}
+      <TimeReportModal
+        isOpen={isTimeReportOpen}
+        onClose={() => setIsTimeReportOpen(false)}
+        projectName={activeProject?.name}
+      />
+
       <TaskModal
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
