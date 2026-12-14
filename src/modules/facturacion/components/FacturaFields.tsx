@@ -11,7 +11,7 @@ interface FacturaFieldsProps {
   catalogs: FacturacionCatalogs;
   disabled?: boolean;
   compact?: boolean;
-  /** Al corregir una factura ya cargada no se ofrece Indirecto (se elimina y se carga de nuevo) */
+  /** Ofrecer los tipos del flujo de indirectos (indirecto, reembolso) además de los de obra */
   allowIndirecto?: boolean;
 }
 
@@ -32,7 +32,7 @@ export const FacturaFields: React.FC<FacturaFieldsProps> = ({ draft, onChange, c
           disabled={disabled}
           searchable={false}
           options={catalogs.document_types
-            // Al corregir no se cambia entre el flujo de obra y el de indirectos (reembolso incluido)
+            // Sin allowIndirecto no se cambia entre el flujo de obra y el de indirectos (reembolso incluido)
             .filter((t) => allowIndirecto || isIndirecto(t.key as FacturaDocumentType) === isIndirecto(draft.documentType))
             .map((t) => ({ value: t.key, label: t.label }))}
           value={draft.documentType}

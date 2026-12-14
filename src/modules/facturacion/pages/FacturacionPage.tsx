@@ -351,7 +351,18 @@ export default function FacturacionPage() {
             factura={editing}
             catalogs={catalogs}
             onClose={() => setEditing(null)}
-            onSaved={() => { setEditing(null); showNotification('Factura actualizada.', 'success'); refresh(); }}
+            onSaved={(f) => {
+              // Al cambiar de flujo la factura pasa a otra pestaña: se avisa dónde quedó
+              const moved = editing && editing.status !== f.status;
+              setEditing(null);
+              showNotification(
+                moved && f.status === 'pendiente_contable' ? `${f.document_number} pasó a indirecto: queda en Indirectos, pendiente de la aprobación contable.`
+                  : moved ? `${f.document_number} volvió a obra: queda en Pendientes para que la asocien.`
+                  : 'Factura actualizada.',
+                'success',
+              );
+              refresh();
+            }}
           />
         </>
       )}
