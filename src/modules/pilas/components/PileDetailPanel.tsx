@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { ChevronLeft, ChevronRight, History, Loader2, Pencil, Shovel, Trash2, Truck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, History, Loader2, Paperclip, Pencil, Shovel, Trash2, Truck } from 'lucide-react';
 import type { PileDetail, ProgressLog, Stratum } from '../types';
 import { STATUS_META, fmtDate, fmtM, todayIso } from '../constants';
 import { PileProfile } from './PileProfile';
@@ -156,6 +156,26 @@ export const PileDetailPanel = forwardRef<HTMLDivElement, Props>(function PileDe
                     </div>
                   </div>
                   <p className="font-mono text-slate-500 mt-0.5">{l.depth_start.toFixed(2)} → {l.depth_end.toFixed(2)} m</p>
+                  {(l.material || l.stone_removal != null || l.mining_inches != null || l.mochos) && (
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {l.material && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 font-bold text-slate-600">
+                          <span className="h-2 w-2 rounded-full" style={{ background: l.material.color ?? '#94a3b8' }} /> {l.material.name}
+                        </span>
+                      )}
+                      {l.stone_removal != null && <span className="px-2 py-0.5 rounded-lg bg-slate-100 font-bold text-slate-600">Desembombe {l.stone_removal}</span>}
+                      {l.mining_inches != null && <span className="px-2 py-0.5 rounded-lg bg-slate-100 font-bold text-slate-600">Minería {l.mining_inches}"</span>}
+                      {l.mochos && (
+                        l.support_url ? (
+                          <a href={l.support_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 font-bold text-amber-700 hover:underline" title={l.support_name ?? ''}>
+                            <Paperclip size={11} /> Mochos · soporte
+                          </a>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-lg bg-amber-50 font-bold text-amber-700">Mochos</span>
+                        )
+                      )}
+                    </div>
+                  )}
                   {l.notes && <p className="font-semibold text-slate-600 mt-1">{l.notes}</p>}
                   {l.user && <p className="text-slate-400 mt-0.5">Registró {l.user}</p>}
                 </div>

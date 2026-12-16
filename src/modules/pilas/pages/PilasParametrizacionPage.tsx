@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CircleDot, History, Info, Layers, Loader2, Settings2, Trash2, Waypoints } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CircleDot, Gem, History, Info, Layers, Loader2, Settings2, Trash2, Waypoints } from 'lucide-react';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { Tabs } from '../../../components/ui/Tabs';
 import { AuditHistoryModal } from '../../../components/audit/AuditHistoryModal';
@@ -15,6 +15,7 @@ import { GeometryStart } from '../components/param/GeometryStart';
 import { PilesEditor } from '../components/param/PilesEditor';
 import { AxesEditor } from '../components/param/AxesEditor';
 import { SoilEditor } from '../components/param/SoilEditor';
+import { MaterialsEditor } from '../components/param/MaterialsEditor';
 
 /**
  * Parametrización del seguimiento de pilas por centro de costos (torre): planta de cimentación (ejes y pilas),
@@ -114,6 +115,7 @@ export default function PilasParametrizacionPage() {
     { id: 'pilas', label: 'Pilas', icon: <CircleDot size={14} />, count: dashboard?.piles.length },
     { id: 'ejes', label: 'Ejes de la planta', icon: <Waypoints size={14} />, count: (dashboard?.layout?.axes_x.length ?? 0) + (dashboard?.layout?.axes_y.length ?? 0) },
     { id: 'suelo', label: 'Profundidades y suelo', icon: <Layers size={14} /> },
+    { id: 'materiales', label: 'Materiales', icon: <Gem size={14} /> },
   ];
 
   return (
@@ -191,6 +193,7 @@ export default function PilasParametrizacionPage() {
           )}
           {tab === 'ejes' && <AxesEditor dashboard={dashboard} onChanged={refresh} />}
           {tab === 'suelo' && <SoilEditor dashboard={dashboard} onChanged={refresh} />}
+          {tab === 'materiales' && <MaterialsEditor />}
 
           {hasGeometry && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-[28px] border border-red-100 bg-red-50/40">

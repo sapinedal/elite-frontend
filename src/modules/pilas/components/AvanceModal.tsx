@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Loader2, Shovel } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { FileText, Loader2, Paperclip, Shovel, X } from 'lucide-react';
 import { ModalShell, inputClass, labelClass } from '../../../components/ui/ModalShell';
+import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { useNotification } from '../../../context/NotificationContext';
 import { getErrorMessage } from '../../../lib/apiError';
 import { pilasService } from '../services/pilasService';
-import type { PileDetail, ProgressLog } from '../types';
+import type { Material, PileDetail, ProgressLog } from '../types';
 import { fmtM, todayIso } from '../constants';
 
 interface Props {
@@ -15,50 +16,87 @@ interface Props {
   onSaved: (pile: PileDetail) => void;
 }
 
+const selectClass = 'w-full flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 cursor-pointer';
+const parseNum = (v: string) => {
+  const n = parseFloat(v.replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+};
+
 /**
- * Registro del avance de una jornada: por cota final alcanzada o por metros excavados.
+ * Registro de una jornada: profundidad total alcanzada (el avance es la diferencia con la anterior), material
+ * encontrado, desembombe de piedra, pulgadas de minería y excavación de mochos (si la hubo, con soporte).
  */
 export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
   const { showNotification } = useNotification();
+  const [materials, setMaterials] = useState<Material[]>([]);
   const [mode, setMode] = useState<'final' | 'delta'>('final');
   const [date, setDate] = useState(todayIso());
   const [value, setValue] = useState('');
+  const [materialId, setMaterialId] = useState<number | null>(null);
+  const [stone, setStone] = useState('');
+  const [mining, setMining] = useState('');
+  const [mochos, setMochos] = useState<boolean | null>(null);
+  const [support, setSupport] = useState<File | null>(null);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    pilasService.materials(true).then(setMaterials).catch(() => setMaterials([]));
+  }, []);
+
+  useEffect(() => {
     if (!pile) return;
     setError(null);
-    if (editing) {
-      setMode('final');
-      setDate(editing.date);
-      setValue(String(editing.depth_end));
-      setNotes(editing.notes ?? '');
-    } else {
-      setMode('final');
-      setDate(todayIso());
-      setValue('');
-      setNotes('');
-    }
+    setMode('final');
+    setSupport(null);
+    setDate(editing?.date ?? todayIso());
+    setValue(editing ? String(editing.depth_end) : '');
+    setMaterialId(editing?.material?.id ?? null);
+    setStone(editing?.stone_removal != null ? String(editing.stone_removal) : '');
+    setMining(editing?.mining_inches != null ? String(editing.mining_inches) : '');
+    setMochos(editing ? editing.mochos : null);
+    setNotes(editing?.notes ?? '');
   }, [pile, editing]);
+
+  // Un registro viejo puede tener un material que ya se desactivó: se sigue mostrando
+  const materialOptions = useMemo(() => {
+    const list = materials.map((m) => ({ value: m.id, label: m.name }));
+    if (editing?.material && !materials.some((m) => m.id === editing.material!.id)) {
+      list.push({ value: editing.material.id, label: `${editing.material.name} (inactivo)` });
+    }
+    return list;
+  }, [materials, editing]);
 
   if (!pile) return null;
 
   const base = editing ? editing.depth_start : pile.current_depth;
-  const num = parseFloat(value.replace(',', '.'));
-  const depthEnd = Number.isFinite(num) ? (mode === 'delta' ? base + num : num) : null;
+  const num = parseNum(value);
+  const depthEnd = num != null ? (mode === 'delta' ? base + num : num) : null;
   const advance = depthEnd != null ? depthEnd - base : null;
+  const hasSupport = !!support || (!!editing?.mochos && !!editing.support_url);
+  const missing = depthEnd == null ? 'la profundidad' : !materialId ? 'el material' : mochos == null ? 'si hubo mochos' : mochos && !hasSupport ? 'el soporte de mochos' : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (depthEnd == null) return;
+    if (missing || depthEnd == null) {
+      setError(`Falta ${missing}.`);
+      return;
+    }
     setSaving(true);
     setError(null);
+    const fields = {
+      material_id: materialId,
+      stone_removal: parseNum(stone),
+      mining_inches: parseNum(mining),
+      mochos: !!mochos,
+      support: mochos ? support : null,
+      notes: notes || null,
+    };
     try {
       const updated = editing
-        ? await pilasService.updateProgress(editing.id, { date, depth_end: Number(depthEnd.toFixed(2)), notes: notes || null })
-        : await pilasService.addProgress(pile.id, { date, mode, value: num, notes: notes || undefined });
+        ? await pilasService.updateProgress(editing.id, { date, depth_end: Number(depthEnd.toFixed(2)), ...fields })
+        : await pilasService.addProgress(pile.id, { date, mode, value: num!, ...fields });
       showNotification(editing ? 'Registro corregido.' : `Avance registrado en ${pile.code}.`, 'success');
       onSaved(updated);
     } catch (err) {
@@ -75,11 +113,11 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
       icon={<Shovel size={22} />}
       title={editing ? `Corregir avance · ${pile.code}` : `Registrar avance · ${pile.code}`}
       subtitle={`Profundidad actual ${fmtM(pile.current_depth)} · diseño ${fmtM(pile.target_depth)}`}
-      maxWidth="max-w-xl"
+      maxWidth="max-w-2xl"
       footer={
         <div className="flex justify-end gap-3">
           <button type="button" onClick={onClose} className="px-5 py-3 rounded-2xl text-sm font-bold text-slate-500 hover:bg-slate-100">Cancelar</button>
-          <button type="submit" form="avance-form" disabled={saving || depthEnd == null} className="px-6 py-3 rounded-2xl text-sm font-black bg-[#004C6C] text-white hover:bg-[#003850] disabled:opacity-50 flex items-center gap-2">
+          <button type="submit" form="avance-form" disabled={saving || !!missing} title={missing ? `Falta ${missing}` : ''} className="px-6 py-3 rounded-2xl text-sm font-black bg-[#004C6C] text-white hover:bg-[#003850] disabled:opacity-50 flex items-center gap-2">
             {saving && <Loader2 size={16} className="animate-spin" />} Guardar
           </button>
         </div>
@@ -89,7 +127,7 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
         {!editing && (
           <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl">
             {([
-              ['final', 'Cota final alcanzada'],
+              ['final', 'Profundidad total alcanzada'],
               ['delta', 'Metros excavados hoy'],
             ] as const).map(([m, label]) => (
               <button key={m} type="button" onClick={() => setMode(m)} className={`py-2.5 rounded-xl text-xs font-black transition ${mode === m ? 'bg-white text-[#004C6C] shadow-sm' : 'text-slate-500'}`}>
@@ -99,28 +137,75 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="space-y-1.5">
             <label className={labelClass}>Fecha de la jornada</label>
             <input type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} className={inputClass} required />
           </div>
           <div className="space-y-1.5">
-            <label className={labelClass}>{mode === 'final' ? 'Cota alcanzada (m)' : 'Metros excavados (+m)'}</label>
-            <input type="number" step="0.01" min="0.01" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={inputClass} placeholder={mode === 'final' ? 'Ej. 4.80' : 'Ej. 1.20'} autoFocus required />
+            <label className={labelClass}>{mode === 'final' ? 'Profundidad total (m)' : 'Metros excavados (+m)'}</label>
+            <input type="number" step="0.01" min="0.01" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={inputClass} placeholder={mode === 'final' ? `Ej. ${(base + 1).toFixed(2)}` : 'Ej. 1.20'} autoFocus required />
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Material encontrado</label>
+            <CustomSelect options={materialOptions} value={materialId ?? ''} onChange={(v) => setMaterialId(v ? Number(v) : null)} placeholder="Selecciona…" searchable={materialOptions.length > 8} className={selectClass} />
           </div>
         </div>
 
         {depthEnd != null && (
           <div className={`p-4 rounded-2xl border text-sm font-bold grid grid-cols-3 gap-3 ${advance != null && advance > 0 ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-red-50 border-red-100 text-red-700'}`}>
-            <div><p className="text-[10px] uppercase tracking-widest opacity-70">Cota inicial</p>{fmtM(base)}</div>
-            <div><p className="text-[10px] uppercase tracking-widest opacity-70">Cota final</p>{fmtM(depthEnd)}</div>
-            <div><p className="text-[10px] uppercase tracking-widest opacity-70">Avance neto</p>{advance != null ? `${advance >= 0 ? '+' : ''}${advance.toFixed(2)} m` : '—'}</div>
+            <div><p className="text-[10px] uppercase tracking-widest opacity-70">Profundidad anterior</p>{fmtM(base)}</div>
+            <div><p className="text-[10px] uppercase tracking-widest opacity-70">Profundidad total</p>{fmtM(depthEnd)}</div>
+            <div><p className="text-[10px] uppercase tracking-widest opacity-70">Avance del día</p>{advance != null ? `${advance >= 0 ? '+' : ''}${advance.toFixed(2)} m` : '—'}</div>
           </div>
         )}
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className={labelClass}>Cantidad de desembombe de piedra</label>
+            <input type="number" step="0.01" min="0" inputMode="decimal" value={stone} onChange={(e) => setStone(e.target.value)} className={inputClass} placeholder="0" />
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Pulgadas de minería</label>
+            <input type="number" step="0.01" min="0" inputMode="decimal" value={mining} onChange={(e) => setMining(e.target.value)} className={inputClass} placeholder="0" />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className={labelClass}>¿Hubo excavación de mochos?</label>
+          <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl">
+            {([[true, 'Sí'], [false, 'No']] as const).map(([v, label]) => (
+              <button key={label} type="button" onClick={() => setMochos(v)} className={`py-2.5 rounded-xl text-xs font-black transition ${mochos === v ? (v ? 'bg-amber-500 text-white shadow-sm' : 'bg-[#004C6C] text-white shadow-sm') : 'text-slate-500 hover:bg-white/60'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {mochos && (
+            <div className="p-4 rounded-2xl border border-amber-100 bg-amber-50/60 space-y-2">
+              <p className="text-xs font-black text-amber-800">Soporte de la excavación de mochos</p>
+              {editing?.mochos && editing.support_url && !support && (
+                <a href={editing.support_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-bold text-[#004C6C] hover:underline">
+                  <FileText size={14} /> {editing.support_name || 'Soporte actual'} <span className="text-slate-400 font-semibold">(sube otro para reemplazarlo)</span>
+                </a>
+              )}
+              {support ? (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-amber-100 text-xs font-bold text-slate-700">
+                  <span className="flex items-center gap-2 truncate"><FileText size={14} className="shrink-0" /> {support.name}</span>
+                  <button type="button" onClick={() => setSupport(null)} className="p-1 rounded-lg text-slate-400 hover:text-red-600" title="Quitar"><X size={14} /></button>
+                </div>
+              ) : (
+                <label className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl border border-dashed border-amber-300 bg-white text-xs font-black text-amber-700 cursor-pointer hover:bg-amber-50">
+                  <Paperclip size={14} /> Adjuntar foto o documento
+                  <input type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" className="hidden" onChange={(e) => setSupport(e.target.files?.[0] ?? null)} />
+                </label>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="space-y-1.5">
-          <label className={labelClass}>Observaciones geotécnicas</label>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className={inputClass} placeholder="Tipo de suelo, anillos vaciados, presencia de agua…" />
+          <label className={labelClass}>Notas</label>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className={inputClass} placeholder="Presencia de agua, anillos vaciados, novedades de la jornada…" />
         </div>
 
         {error && <p className="p-3 rounded-2xl bg-red-50 border border-red-100 text-xs font-bold text-red-600">{error}</p>}

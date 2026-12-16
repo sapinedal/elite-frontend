@@ -1,5 +1,19 @@
 import api from '../../../lib/axios';
-import type { Axis, PileDetail, PileInput, Stratum, TowerDashboard, TowerOption } from '../types';
+import type { Axis, Material, PileDetail, PileInput, ProgressFields, Stratum, TowerDashboard, TowerOption } from '../types';
+
+const multipart = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+/** Avance con posible soporte adjunto: se envía como multipart. */
+const progressForm = (payload: Record<string, unknown>) => {
+  const form = new FormData();
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value === undefined) return;
+    if (value instanceof File) form.append(key, value);
+    else if (typeof value === 'boolean') form.append(key, value ? '1' : '0');
+    else form.append(key, value === null ? '' : String(value));
+  });
+  return form;
+};
 
 const base = '/v1/pilas';
 
@@ -24,14 +38,34 @@ export const pilasService = {
     return data.data;
   },
 
-  async addProgress(pileId: number, payload: { date: string; mode: 'final' | 'delta'; value: number; notes?: string }): Promise<PileDetail> {
-    const { data } = await api.post(`${base}/piles/${pileId}/avances`, payload);
+  async addProgress(pileId: number, payload: { date: string; mode: 'final' | 'delta'; value: number } & ProgressFields): Promise<PileDetail> {
+    const { data } = await api.post(`${base}/piles/${pileId}/avances`, progressForm({ ...payload, support: payload.support ?? undefined }), multipart);
     return data.data;
   },
 
-  async updateProgress(logId: number, payload: { date?: string; depth_end?: number; notes?: string | null }): Promise<PileDetail> {
-    const { data } = await api.put(`${base}/avances/${logId}`, payload);
+  async updateProgress(logId: number, payload: { date?: string; depth_end?: number } & Partial<ProgressFields>): Promise<PileDetail> {
+    const { data } = await api.post(`${base}/avances/${logId}`, progressForm({ ...payload, support: payload.support ?? undefined }), multipart);
     return data.data;
+  },
+
+  async materials(onlyActive = false): Promise<Material[]> {
+    const { data } = await api.get(`${base}/materiales`, { params: onlyActive ? { active: 1 } : undefined });
+    return data.data;
+  },
+
+  async createMaterial(payload: Partial<Material>): Promise<Material> {
+    const { data } = await api.post(`${base}/materiales`, payload);
+    return data.data;
+  },
+
+  async updateMaterial(id: number, payload: Partial<Material>): Promise<Material> {
+    const { data } = await api.put(`${base}/materiales/${id}`, payload);
+    return data.data;
+  },
+
+  async deleteMaterial(id: number): Promise<string> {
+    const { data } = await api.delete(`${base}/materiales/${id}`);
+    return data.message;
   },
 
   async deleteProgress(logId: number): Promise<PileDetail> {

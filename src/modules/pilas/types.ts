@@ -52,7 +52,37 @@ export interface ProgressLog {
   depth_end: number;
   advance: number;
   notes: string | null;
+  material: { id: number; name: string; color: string | null } | null;
+  /** Cantidad de desembombe de piedra */
+  stone_removal: number | null;
+  /** Pulgadas de minería */
+  mining_inches: number | null;
+  /** Hubo excavación de mochos (con soporte adjunto) */
+  mochos: boolean;
+  support_url: string | null;
+  support_name: string | null;
   user: string | null;
+}
+
+/** Material (elemento del suelo) del catálogo, común a todas las torres. */
+export interface Material {
+  id: number;
+  name: string;
+  color: string | null;
+  description: string | null;
+  is_active: boolean;
+  sort: number;
+  uses: number;
+}
+
+/** Datos de una jornada de excavación además de la cota. */
+export interface ProgressFields {
+  material_id: number | null;
+  stone_removal: number | null;
+  mining_inches: number | null;
+  mochos: boolean;
+  support?: File | null;
+  notes: string | null;
 }
 
 export interface Pour {
