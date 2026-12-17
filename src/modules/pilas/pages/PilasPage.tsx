@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, CircleDot, Gauge, History, Loader2, Map as MapIcon, RefreshCw, Settings2, Table2, Target, Truck } from 'lucide-react';
+import { CircleDot, History, Loader2, Map as MapIcon, RefreshCw, Settings2, Table2 } from 'lucide-react';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { Tabs } from '../../../components/ui/Tabs';
 import { AuditHistoryModal } from '../../../components/audit/AuditHistoryModal';
@@ -16,8 +16,9 @@ import { PileDetailPanel } from '../components/PileDetailPanel';
 import { AvanceModal } from '../components/AvanceModal';
 import { VaciadoModal } from '../components/VaciadoModal';
 import { ProfileModal } from '../components/ProfileModal';
+import { AceroModal } from '../components/AceroModal';
 import type { PileDetail, PileStatus, PileSummary, ProgressLog, TowerDashboard, TowerOption } from '../types';
-import { STATUS_META, STATUS_ORDER, TOWER_STORAGE_KEY } from '../constants';
+import { STATUS_META, STATUS_ORDER, TOWER_STORAGE_KEY, byPileNumber } from '../constants';
 
 /** Cada cuánto se consulta si hubo cambios (solo se descarga el tablero si algo cambió). */
 const REFRESH_MS = 15_000;
@@ -45,6 +46,7 @@ export default function PilasPage() {
   const [avanceOpen, setAvanceOpen] = useState(false);
   const [editingLog, setEditingLog] = useState<ProgressLog | null>(null);
   const [pourOpen, setPourOpen] = useState(false);
+  const [steelOpen, setSteelOpen] = useState(false);
   const [profileId, setProfileId] = useState<number | null>(null);
   const [audit, setAudit] = useState<{ endpoint: string; subtitle: string } | null>(null);
 
@@ -137,7 +139,7 @@ export default function PilasPage() {
     return () => window.clearInterval(timer);
   }, [towerId, loadDashboard, loadPile]);
 
-  const ordered = useMemo(() => [...(dashboard?.piles ?? [])].sort((a, b) => a.code.localeCompare(b.code, 'es', { numeric: true })), [dashboard]);
+  const ordered = useMemo(() => [...(dashboard?.piles ?? [])].sort(byPileNumber), [dashboard]);
 
   const navigate = useCallback((dir: 1 | -1) => {
     if (!ordered.length) return;
@@ -149,19 +151,20 @@ export default function PilasPage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (avanceOpen || pourOpen || profileId || audit || ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+      if (avanceOpen || pourOpen || steelOpen || profileId || audit || ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
       if (e.key === 'ArrowRight') navigate(1);
       if (e.key === 'ArrowLeft') navigate(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, avanceOpen, pourOpen, profileId, audit]);
+  }, [navigate, avanceOpen, pourOpen, steelOpen, profileId, audit]);
 
   const afterSave = (pile: PileDetail) => {
     setSelected(pile);
     setAvanceOpen(false);
     setEditingLog(null);
     setPourOpen(false);
+    setSteelOpen(false);
     if (towerId) loadDashboard(towerId, true);
   };
 
@@ -173,7 +176,7 @@ export default function PilasPage() {
 
   const deleteLog = async (log: ProgressLog) => {
     if (!selected) return;
-    const ok = await confirm({ title: 'Eliminar registro', message: `Se eliminará el avance del ${log.date} (+${log.advance.toFixed(2)} m) de ${selected.code} y se recalculan los demás.`, confirmText: 'Eliminar', tone: 'danger' });
+    const ok = await confirm({ title: 'Eliminar registro', message: `Se eliminará el avance del ${log.date} (+${log.advance.toFixed(2)} m) de ${selected.label} y se recalculan los demás.`, confirmText: 'Eliminar', tone: 'danger' });
     if (!ok) return;
     try {
       afterSave(await pilasService.deleteProgress(log.id));
@@ -185,13 +188,25 @@ export default function PilasPage() {
 
   const deletePour = async () => {
     if (!selected) return;
-    const ok = await confirm({ title: 'Quitar vaciado', message: `Se eliminará el registro de vaciado de ${selected.code}; la pila vuelve a «Excavada».`, confirmText: 'Quitar', tone: 'danger' });
+    const ok = await confirm({ title: 'Quitar vaciado', message: `Se eliminará el registro de vaciado de ${selected.label}; la pila vuelve a «${selected.steel_installed_at ? 'Acero instalado' : 'Excavada'}».`, confirmText: 'Quitar', tone: 'danger' });
     if (!ok) return;
     try {
       afterSave(await pilasService.deletePour(selected.id));
       showNotification('Vaciado eliminado.', 'success');
     } catch (err) {
       showNotification(getErrorMessage(err, 'No se pudo quitar el vaciado.'), 'error');
+    }
+  };
+
+  const deleteSteel = async () => {
+    if (!selected) return;
+    const ok = await confirm({ title: 'Quitar acero', message: `Se quitará el registro de acero instalado de ${selected.label}; la pila vuelve a «Excavada».`, confirmText: 'Quitar', tone: 'danger' });
+    if (!ok) return;
+    try {
+      afterSave(await pilasService.deleteSteel(selected.id));
+      showNotification('Registro de acero eliminado.', 'success');
+    } catch (err) {
+      showNotification(getErrorMessage(err, 'No se pudo quitar el acero.'), 'error');
     }
   };
 
@@ -204,12 +219,17 @@ export default function PilasPage() {
     { id: 'tabla', label: 'Tabla de seguimiento', icon: <Table2 size={14} />, count: kpis?.total },
   ];
 
+  // Resumen general de la torre: lo que se monitorea de un vistazo
+  const m1 = (n: number) => n.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const kpiCards = kpis
     ? [
-        { label: 'Avance de excavación', value: `${kpis.progress_pct}%`, sub: `${kpis.dug_meters.toLocaleString('es-CO')} de ${kpis.target_meters.toLocaleString('es-CO')} m`, icon: <Gauge size={18} />, color: 'text-[#004C6C] bg-blue-50' },
-        { label: 'Excavado hoy', value: `${kpis.today_meters.toFixed(2)} m`, sub: `${kpis.active} pila(s) en ejecución`, icon: <Activity size={18} />, color: 'text-orange-500 bg-orange-50' },
-        { label: 'Excavadas', value: kpis.by_status.done, sub: 'listas para vaciar', icon: <Target size={18} />, color: 'text-emerald-600 bg-emerald-50' },
-        { label: 'Vaciadas', value: `${kpis.by_status.poured} / ${kpis.total}`, sub: `${kpis.poured_volume.toLocaleString('es-CO')} m³ de concreto`, icon: <Truck size={18} />, color: 'text-sky-600 bg-sky-50' },
+        { label: 'Avance excav.', value: `${m1(kpis.progress_pct)}%`, sub: 'de la excavación total', color: '#EE9D4C' },
+        { label: 'Metros excavados', value: `${m1(kpis.dug_meters)} / ${m1(kpis.target_meters)} m`, sub: 'acumulado a la fecha', color: '#e2e8f0' },
+        { label: 'Excavado hoy', value: `${kpis.today_meters.toFixed(2)} m`, sub: `Total a la fecha: ${m1(kpis.dug_meters)} m`, color: '#10b981' },
+        { label: 'En excavación', value: `${kpis.active} / ${kpis.total}`, sub: `${kpis.by_status.campana ?? 0} en campana`, color: STATUS_META.digging.color },
+        { label: 'Excav. listas', value: `${kpis.excavated} / ${kpis.total}`, sub: `${kpis.by_status.done ?? 0} esperando acero`, color: STATUS_META.done.color },
+        { label: 'Acero instalado', value: `${kpis.by_status.steel ?? 0} / ${kpis.total}`, sub: 'listas para vaciar', color: STATUS_META.steel.color },
+        { label: 'Vaciadas (concreto)', value: `${kpis.by_status.poured ?? 0} / ${kpis.total}`, sub: `${kpis.poured_volume.toLocaleString('es-CO')} m³`, color: STATUS_META.poured.color },
       ]
     : [];
 
@@ -293,17 +313,17 @@ export default function PilasPage() {
       {dashboard && hasPiles && kpis && (
         <>
           {/* Indicadores generales */}
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="bg-[#00283a] rounded-[28px] shadow-sm px-5 py-4 grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-x-6 gap-y-4">
             {kpiCards.map((k) => (
-              <div key={k.label} className="bg-white rounded-[28px] border border-slate-100 shadow-sm p-5 flex items-center gap-4">
-                <div className={`h-11 w-11 shrink-0 rounded-2xl flex items-center justify-center ${k.color}`}>{k.icon}</div>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{k.label}</p>
-                  <p className="text-2xl font-black text-slate-800 leading-tight">{k.value}</p>
-                  <p className="text-[11px] font-semibold text-slate-400 truncate">{k.sub}</p>
-                </div>
+              <div key={k.label} className="min-w-0">
+                <p className="text-[10px] font-black text-white/45 uppercase tracking-widest truncate">{k.label}</p>
+                <p className="text-xl font-black leading-tight font-mono whitespace-nowrap" style={{ color: k.color }}>{k.value}</p>
+                <p className="text-[11px] font-semibold text-white/40 truncate">{k.sub}</p>
               </div>
             ))}
+            <div className="col-span-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+              <div className="h-full rounded-full bg-[#EE9D4C] transition-all" style={{ width: `${Math.min(100, kpis.progress_pct)}%` }} />
+            </div>
           </div>
 
           {/* Navegación y filtros */}
@@ -340,7 +360,6 @@ export default function PilasPage() {
             ref={fichaRef}
             pile={selected}
             loading={pileLoading}
-            strata={dashboard.strata}
             canRegister={can('pilas.registrar')}
             canPour={can('pilas.vaciado')}
             onPrev={() => navigate(-1)}
@@ -350,14 +369,17 @@ export default function PilasPage() {
             onDeleteLog={deleteLog}
             onPour={() => setPourOpen(true)}
             onDeletePour={deletePour}
-            onHistory={() => selected && setAudit({ endpoint: `/v1/pilas/piles/${selected.id}/historial`, subtitle: `${selected.name} · ${dashboard.tower.name}` })}
+            onSteel={() => setSteelOpen(true)}
+            onDeleteSteel={deleteSteel}
+            onHistory={() => selected && setAudit({ endpoint: `/v1/pilas/piles/${selected.id}/historial`, subtitle: `${selected.label} · ${dashboard.tower.name}` })}
           />
         </>
       )}
 
       {avanceOpen && <AvanceModal pile={selected} editing={editingLog} onClose={() => { setAvanceOpen(false); setEditingLog(null); }} onSaved={afterSave} />}
+      {steelOpen && <AceroModal pile={selected} onClose={() => setSteelOpen(false)} onSaved={afterSave} />}
       {pourOpen && <VaciadoModal pile={selected} onClose={() => setPourOpen(false)} onSaved={afterSave} />}
-      <ProfileModal pileId={profileId} strata={dashboard?.strata ?? []} onClose={() => setProfileId(null)} />
+      <ProfileModal pileId={profileId} onClose={() => setProfileId(null)} />
       <AuditHistoryModal isOpen={!!audit} onClose={() => setAudit(null)} endpoint={audit?.endpoint ?? null} subtitle={audit?.subtitle} />
     </div>
   );

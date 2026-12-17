@@ -4,11 +4,12 @@ import { useConfirm } from '../../../../context/ConfirmContext';
 import { useNotification } from '../../../../context/NotificationContext';
 import { getErrorMessage } from '../../../../lib/apiError';
 import { pilasService } from '../../services/pilasService';
-import type { Material } from '../../types';
+import type { Material, MaterialPatternKey } from '../../types';
+import { MATERIAL_PATTERNS, MaterialSwatch } from '../MaterialPattern';
 
 const cell = 'w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700 outline-none focus:border-[#004C6C]';
-type Draft = { name: string; color: string; description: string };
-const empty: Draft = { name: '', color: '#64748b', description: '' };
+type Draft = { name: string; color: string; pattern: MaterialPatternKey; description: string };
+const empty: Draft = { name: '', color: '#64748b', pattern: 'solid', description: '' };
 
 /**
  * Catálogo de materiales (elementos del suelo) que se eligen al registrar el avance de una pila.
@@ -39,14 +40,14 @@ export function MaterialsEditor() {
 
   const startEdit = (m?: Material) => {
     setEditingId(m ? m.id : 'new');
-    setDraft(m ? { name: m.name, color: m.color ?? '#64748b', description: m.description ?? '' } : empty);
+    setDraft(m ? { name: m.name, color: m.color ?? '#64748b', pattern: m.pattern ?? 'solid', description: m.description ?? '' } : empty);
   };
 
   const save = async () => {
     if (!draft.name.trim()) return;
     setBusy(true);
     try {
-      const payload = { name: draft.name.trim(), color: draft.color, description: draft.description.trim() || null };
+      const payload = { name: draft.name.trim(), color: draft.color, pattern: draft.pattern, description: draft.description.trim() || null };
       if (editingId === 'new') await pilasService.createMaterial(payload);
       else if (editingId) await pilasService.updateMaterial(editingId, payload);
       showNotification(editingId === 'new' ? 'Material creado.' : 'Material actualizado.', 'success');
@@ -87,8 +88,12 @@ export function MaterialsEditor() {
   };
 
   const editRow = (
-    <div className="grid grid-cols-[44px_1fr_1.4fr_auto] gap-2 items-center p-2 rounded-2xl bg-blue-50/50 border border-blue-100">
+    <div className="grid grid-cols-[44px_44px_1fr_1fr_1.2fr_auto] gap-2 items-center p-2 rounded-2xl bg-blue-50/50 border border-blue-100">
+      <MaterialSwatch pattern={draft.pattern} color={draft.color} />
       <input type="color" value={draft.color} onChange={(e) => setDraft((d) => ({ ...d, color: e.target.value }))} className="h-9 w-full rounded-xl cursor-pointer bg-transparent border border-slate-200" title="Color" />
+      <select value={draft.pattern} onChange={(e) => setDraft((d) => ({ ...d, pattern: e.target.value as MaterialPatternKey }))} className={cell} title="Fondo">
+        {MATERIAL_PATTERNS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+      </select>
       <input value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} placeholder="Nombre (ej. Arcilla)" className={cell} autoFocus onKeyDown={(e) => e.key === 'Enter' && save()} />
       <input value={draft.description} onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} placeholder="Descripción (opcional)" className={cell} onKeyDown={(e) => e.key === 'Enter' && save()} />
       <div className="flex gap-1">
@@ -125,7 +130,7 @@ export function MaterialsEditor() {
               <div key={m.id}>{editRow}</div>
             ) : (
               <div key={m.id} className={`grid grid-cols-[44px_1fr_1.4fr_auto] gap-2 items-center p-2 rounded-2xl border border-slate-100 ${m.is_active ? '' : 'opacity-50'}`}>
-                <span className="h-9 w-full rounded-xl border border-slate-200" style={{ background: m.color ?? '#94a3b8' }} />
+                <MaterialSwatch pattern={m.pattern} color={m.color} />
                 <div className="min-w-0">
                   <p className="text-sm font-black text-slate-700 truncate">{m.name}</p>
                   <p className="text-[11px] font-semibold text-slate-400">{m.uses} registro(s){m.is_active ? '' : ' · inactivo'}</p>

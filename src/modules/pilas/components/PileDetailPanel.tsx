@@ -1,13 +1,12 @@
 import { forwardRef } from 'react';
-import { ChevronLeft, ChevronRight, History, Loader2, Paperclip, Pencil, Shovel, Trash2, Truck } from 'lucide-react';
-import type { PileDetail, ProgressLog, Stratum } from '../types';
+import { ChevronLeft, ChevronRight, Grid3x3, History, Loader2, Paperclip, Pencil, Shovel, Trash2, Truck } from 'lucide-react';
+import type { PileDetail, ProgressLog } from '../types';
 import { STATUS_META, fmtDate, fmtM, todayIso } from '../constants';
 import { PileProfile } from './PileProfile';
 
 interface Props {
   pile: PileDetail | null;
   loading: boolean;
-  strata: Stratum[];
   canRegister: boolean;
   canPour: boolean;
   onPrev: () => void;
@@ -17,12 +16,14 @@ interface Props {
   onDeleteLog: (log: ProgressLog) => void;
   onPour: () => void;
   onDeletePour: () => void;
+  onSteel: () => void;
+  onDeleteSteel: () => void;
   onHistory: () => void;
 }
 
 /** Ficha de la pila: indicadores y acciones, perfil vertical por día e historial de excavación. */
 export const PileDetailPanel = forwardRef<HTMLDivElement, Props>(function PileDetailPanel(
-  { pile, loading, strata, canRegister, canPour, onPrev, onNext, onAddProgress, onEditLog, onDeleteLog, onPour, onDeletePour, onHistory },
+  { pile, loading, canRegister, canPour, onPrev, onNext, onAddProgress, onEditLog, onDeleteLog, onPour, onDeletePour, onSteel, onDeleteSteel, onHistory },
   ref,
 ) {
   if (!pile) {
@@ -42,7 +43,7 @@ export const PileDetailPanel = forwardRef<HTMLDivElement, Props>(function PileDe
     { label: 'Rendimiento', value: pile.avg_m_per_day ? `${pile.avg_m_per_day.toFixed(2)} m/día` : '—', sub: `${pile.working_days} jornada(s)` },
     {
       label: poured ? 'Vaciada' : 'Fin estimado',
-      value: poured ? fmtDate(pile.poured_at) : pile.status === 'done' ? 'Lista p/ vaciar' : fmtDate(pile.eta_date),
+      value: poured ? fmtDate(pile.poured_at) : pile.status === 'done' ? 'Lista p/ acero' : pile.status === 'steel' ? 'Lista p/ vaciar' : fmtDate(pile.eta_date),
       sub: !poured && pile.eta_days != null ? `~${pile.eta_days} día(s)` : `Vol. teórico ${pile.theoretical_volume.toFixed(2)} m³`,
     },
   ];
@@ -57,7 +58,10 @@ export const PileDetailPanel = forwardRef<HTMLDivElement, Props>(function PileDe
             <span className="h-5 w-5 rounded-full" style={{ background: meta.color, boxShadow: `0 0 10px ${meta.color}` }} />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xl font-black text-[#004C6C] leading-tight">{pile.name}</h3>
+            <h3 className="text-xl font-black text-[#004C6C] leading-tight">
+              {pile.number ?? pile.code}
+              {pile.number && <span className="ml-2 text-base font-black text-slate-400">Eje {pile.code}</span>}
+            </h3>
             <p className="text-[11px] font-bold text-slate-400">
               {pile.type || 'Sin tipo'} · Ejes {pile.axis_x || '—'}/{pile.axis_y || '—'} · Fuste Ø{pile.shaft_d} · Campana Ø{pile.bell_d ?? pile.shaft_d} · Camisa Ø{pile.casing_d ?? '—'}
             </p>
@@ -107,11 +111,30 @@ export const PileDetailPanel = forwardRef<HTMLDivElement, Props>(function PileDe
                   <Trash2 size={16} /> Quitar vaciado
                 </button>
               ) : (
-                <button type="button" onClick={onPour} disabled={pile.status !== 'done'} title={pile.status !== 'done' ? 'Disponible cuando la pila llegue a la cota de diseño' : ''} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-[#EE9D4C] text-white text-sm font-black hover:bg-[#e08a35] disabled:opacity-40">
+                <button type="button" onClick={onPour} disabled={pile.status !== 'done' && pile.status !== 'steel'} title={pile.status !== 'done' && pile.status !== 'steel' ? 'Disponible cuando la pila llegue a la cota de diseño' : ''} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-[#EE9D4C] text-white text-sm font-black hover:bg-[#e08a35] disabled:opacity-40">
                   <Truck size={16} /> Registrar vaciado
                 </button>
               ))}
             </div>
+          )}
+
+          {canPour && !poured && (pile.status === 'done' || pile.status === 'steel') && (
+            pile.steel_installed_at ? (
+              <div className="p-4 rounded-2xl bg-yellow-50 border border-yellow-100 text-xs font-bold text-yellow-900 flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="font-black flex items-center gap-1.5"><Grid3x3 size={14} /> Acero instalado el {fmtDate(pile.steel_installed_at)}</p>
+                  {pile.steel_notes && <p className="font-semibold">{pile.steel_notes}</p>}
+                </div>
+                <button type="button" onClick={onDeleteSteel} className="p-1.5 rounded-lg text-yellow-700 hover:bg-yellow-100 hover:text-red-600" title="Quitar acero"><Trash2 size={14} /></button>
+              </div>
+            ) : (
+              <button type="button" onClick={onSteel} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-yellow-400 text-yellow-950 text-sm font-black hover:bg-yellow-300">
+                <Grid3x3 size={16} /> Registrar acero instalado
+              </button>
+            )
+          )}
+          {(!canPour || poured) && pile.steel_installed_at && (
+            <p className="px-4 py-3 rounded-2xl bg-yellow-50 border border-yellow-100 text-xs font-black text-yellow-900 flex items-center gap-1.5"><Grid3x3 size={14} /> Acero instalado el {fmtDate(pile.steel_installed_at)}</p>
           )}
 
           {pile.pour && (
@@ -129,7 +152,7 @@ export const PileDetailPanel = forwardRef<HTMLDivElement, Props>(function PileDe
         {/* Perfil */}
         <div className="lg:col-span-4 rounded-3xl border border-slate-100 bg-slate-50/60 p-4">
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Perfil de excavación</p>
-          <PileProfile pile={pile} strata={strata} />
+          <PileProfile pile={pile} />
         </div>
 
         {/* Historial de excavación */}

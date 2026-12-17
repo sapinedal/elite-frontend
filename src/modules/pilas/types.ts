@@ -1,4 +1,4 @@
-export type PileStatus = 'pending' | 'digging' | 'campana' | 'done' | 'poured';
+export type PileStatus = 'pending' | 'digging' | 'campana' | 'done' | 'steel' | 'poured';
 
 export interface Axis {
   name: string;
@@ -18,6 +18,10 @@ export interface Stratum {
 export interface PileSummary {
   id: number;
   code: string;
+  /** Nombre con el que se conoce en obra (P1…P74) */
+  number: string | null;
+  /** Número de obra y código por ejes: «P1 · B6» */
+  label: string;
   name: string;
   axis_x: string | null;
   axis_y: string | null;
@@ -35,6 +39,8 @@ export interface PileSummary {
   status: PileStatus;
   status_label: string;
   started_at: string | null;
+  steel_installed_at: string | null;
+  steel_notes: string | null;
   last_date: string | null;
   working_days: number;
   avg_m_per_day: number;
@@ -52,7 +58,7 @@ export interface ProgressLog {
   depth_end: number;
   advance: number;
   notes: string | null;
-  material: { id: number; name: string; color: string | null } | null;
+  material: { id: number; name: string; color: string | null; pattern: MaterialPatternKey | null } | null;
   /** Cantidad de desembombe de piedra */
   stone_removal: number | null;
   /** Pulgadas de minería */
@@ -68,10 +74,14 @@ export interface ProgressLog {
 }
 
 /** Material (elemento del suelo) del catálogo, común a todas las torres. */
+export type MaterialPatternKey = 'solid' | 'lines' | 'dots' | 'sand' | 'diagonal' | 'cross';
+
 export interface Material {
   id: number;
   name: string;
   color: string | null;
+  /** Fondo con que se dibuja en el perfil */
+  pattern: MaterialPatternKey | null;
   description: string | null;
   is_active: boolean;
   sort: number;
@@ -137,6 +147,8 @@ export interface TowerDashboard {
     today_meters: number;
     by_status: Record<PileStatus, number>;
     active: number;
+    /** Llegaron a la cota: excavadas, con acero y vaciadas */
+    excavated: number;
     poured_volume: number;
   };
   templates: { key: string; label: string }[];
@@ -147,6 +159,7 @@ export interface TowerDashboard {
 /** Datos editables de una pila en la parametrización. */
 export interface PileInput {
   code: string;
+  number?: string | null;
   name?: string | null;
   axis_x?: string | null;
   axis_y?: string | null;

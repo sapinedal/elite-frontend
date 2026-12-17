@@ -38,7 +38,7 @@ export function VaciadoModal({ pile, onClose, onSaved }: Props) {
     setError(null);
     try {
       const updated = await pilasService.addPour(pile.id, { ...form, actual_volume: actual });
-      showNotification(`Vaciado de ${pile.code} registrado.`, 'success');
+      showNotification(`Vaciado de ${pile.label} registrado.`, 'success');
       onSaved(updated);
     } catch (err) {
       setError(getErrorMessage(err, 'No se pudo registrar el vaciado.'));
@@ -52,7 +52,7 @@ export function VaciadoModal({ pile, onClose, onSaved }: Props) {
       isOpen
       onClose={onClose}
       icon={<Truck size={22} />}
-      title={`Registrar vaciado · ${pile.code}`}
+      title={`Registrar vaciado · ${pile.label}`}
       subtitle={`Excavada a ${fmtM(pile.current_depth)} · fuste Ø${pile.shaft_d} m · campana Ø${pile.bell_d ?? pile.shaft_d} m`}
       maxWidth="max-w-2xl"
       footer={

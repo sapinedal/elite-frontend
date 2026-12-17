@@ -3,18 +3,17 @@ import { Layers, Loader2 } from 'lucide-react';
 import { ModalShell } from '../../../components/ui/ModalShell';
 import { getErrorMessage } from '../../../lib/apiError';
 import { pilasService } from '../services/pilasService';
-import type { PileDetail, Stratum } from '../types';
+import type { PileDetail } from '../types';
 import { STATUS_META, fmtDate, fmtM, todayIso } from '../constants';
 import { PileProfile } from './PileProfile';
 
 interface Props {
   pileId: number | null;
-  strata: Stratum[];
   onClose: () => void;
 }
 
 /** Perfil de excavación de una pila en una ventana, para verlo desde la tabla de seguimiento. */
-export function ProfileModal({ pileId, strata, onClose }: Props) {
+export function ProfileModal({ pileId, onClose }: Props) {
   const [pile, setPile] = useState<PileDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +40,7 @@ export function ProfileModal({ pileId, strata, onClose }: Props) {
       isOpen
       onClose={onClose}
       icon={<Layers size={22} />}
-      title={pile ? `Perfil de excavación · ${pile.code}` : 'Perfil de excavación'}
+      title={pile ? `Perfil de excavación · ${pile.label}` : 'Perfil de excavación'}
       subtitle={pile ? `${pile.status_label} · ${fmtM(pile.current_depth)} de ${fmtM(pile.target_depth)} · ${pile.progress_pct}%` : undefined}
       maxWidth="max-w-4xl"
     >
@@ -54,7 +53,7 @@ export function ProfileModal({ pileId, strata, onClose }: Props) {
       {pile && meta && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="rounded-3xl border border-slate-100 bg-slate-50/60 p-4">
-            <PileProfile pile={pile} strata={strata} />
+            <PileProfile pile={pile} />
           </div>
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">

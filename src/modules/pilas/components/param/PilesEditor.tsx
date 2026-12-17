@@ -5,7 +5,7 @@ import { useNotification } from '../../../../context/NotificationContext';
 import { getErrorMessage } from '../../../../lib/apiError';
 import { pilasService } from '../../services/pilasService';
 import type { PileSummary, TowerDashboard } from '../../types';
-import { STATUS_META } from '../../constants';
+import { STATUS_META, byPileNumber } from '../../constants';
 import { PlantaSVG } from '../PlantaSVG';
 import { PileFormModal } from './PileFormModal';
 
@@ -25,8 +25,8 @@ export function PilesEditor({ dashboard, onChanged }: Props) {
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return [...dashboard.piles]
-      .filter((p) => !q || `${p.code} ${p.name} ${p.type} ${p.axis_x} ${p.axis_y}`.toLowerCase().includes(q))
-      .sort((a, b) => a.code.localeCompare(b.code, 'es', { numeric: true }));
+      .filter((p) => !q || `${p.number ?? ''} ${p.code} ${p.name} ${p.type} ${p.axis_x} ${p.axis_y}`.toLowerCase().includes(q))
+      .sort(byPileNumber);
   }, [dashboard.piles, search]);
 
   const open = (pile: PileSummary | null) => {
@@ -95,7 +95,7 @@ export function PilesEditor({ dashboard, onChanged }: Props) {
                 const locked = p.status !== 'pending' || p.working_days > 0;
                 return (
                   <tr key={p.id} className="border-t border-slate-50 hover:bg-slate-50/60">
-                    <td className={`${td} font-black font-mono text-[#004C6C]`}>{p.code}</td>
+                    <td className={`${td} font-black font-mono text-[#004C6C] whitespace-nowrap`}>{p.number && <span className="font-sans mr-1.5">{p.number}</span>}<span className={p.number ? 'text-slate-400 text-xs' : ''}>{p.code}</span></td>
                     <td className={`${td} font-semibold text-slate-600`}>{p.name}</td>
                     <td className={`${td} font-bold text-slate-600`}>{p.type || '—'}</td>
                     <td className={`${td} font-semibold text-slate-500 whitespace-nowrap`}>{p.axis_x || '—'} / {p.axis_y || '—'}</td>

@@ -6,10 +6,15 @@ export const STATUS_META: Record<PileStatus, { label: string; color: string; bg:
   digging: { label: 'En excavación', color: '#f97316', bg: 'bg-orange-50', text: 'text-orange-600' },
   campana: { label: 'En campana', color: '#8b5cf6', bg: 'bg-violet-50', text: 'text-violet-600' },
   done: { label: 'Excavada', color: '#10b981', bg: 'bg-emerald-50', text: 'text-emerald-600' },
+  steel: { label: 'Acero instalado', color: '#eab308', bg: 'bg-yellow-50', text: 'text-yellow-700' },
   poured: { label: 'Vaciada', color: '#0ea5e9', bg: 'bg-sky-50', text: 'text-sky-600' },
 };
 
-export const STATUS_ORDER: PileStatus[] = ['pending', 'digging', 'campana', 'done', 'poured'];
+export const STATUS_ORDER: PileStatus[] = ['pending', 'digging', 'campana', 'done', 'steel', 'poured'];
+
+/** Orden natural por número de obra (P1, P2… P74); si no tiene, por código de ejes. */
+export const byPileNumber = (a: { number: string | null; code: string }, b: { number: string | null; code: string }) =>
+  (a.number ?? `~${a.code}`).localeCompare(b.number ?? `~${b.code}`, 'es', { numeric: true });
 
 export const PATTERNS = [
   { value: 'clay', label: 'Arcilla' },

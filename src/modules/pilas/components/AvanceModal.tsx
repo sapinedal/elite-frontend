@@ -131,7 +131,7 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
       const updated = editing
         ? await pilasService.updateProgress(editing.id, { date, depth_end: Number(depthEnd.toFixed(2)), ...fields })
         : await pilasService.addProgress(pile.id, { date, mode, value: mode === 'none' ? undefined : num!, ...fields });
-      showNotification(editing ? 'Registro corregido.' : `Avance registrado en ${pile.code}.`, 'success');
+      showNotification(editing ? 'Registro corregido.' : `Avance registrado en ${pile.label}.`, 'success');
       onSaved(updated);
     } catch (err) {
       setError(getErrorMessage(err, 'No se pudo guardar el avance.'));
@@ -145,7 +145,7 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
       isOpen
       onClose={onClose}
       icon={<Shovel size={22} />}
-      title={editing ? `Corregir avance · ${pile.code}` : `Registrar avance · ${pile.code}`}
+      title={editing ? `Corregir avance · ${pile.label}` : `Registrar avance · ${pile.label}`}
       subtitle={`Profundidad actual ${fmtM(pile.current_depth)} · diseño ${fmtM(pile.target_depth)}`}
       maxWidth="max-w-2xl"
       footer={

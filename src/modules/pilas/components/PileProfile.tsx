@@ -1,26 +1,42 @@
-import type { PileDetail, Stratum } from '../types';
+import type { MaterialPatternKey, PileDetail } from '../types';
+import { MaterialPatternDef } from './MaterialPattern';
 import { STATUS_META, todayIso } from '../constants';
 
 const DAY_COLORS = ['#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#6366f1', '#14b8a6', '#f97316', '#a855f7', '#eab308'];
 const TODAY_COLOR = '#10b981';
 const POURED_COLOR = '#0ea5e9';
 
-const PATTERN_FILL: Record<string, string> = {
-  clay: 'url(#pp-clay)',
-  gravel: 'url(#pp-gravel)',
-  sand: 'url(#pp-sand)',
-  rock: 'url(#pp-rock)',
-};
+const NO_MATERIAL = '#cbd5e1';
+
+/** Tramos excavados agrupados por material: jornadas seguidas con el mismo material forman un solo tramo. */
+function materialSegments(pile: PileDetail) {
+  const segments: { name: string; color: string; pattern: MaterialPatternKey | null; from: number; to: number; dates: string[] }[] = [];
+  for (const l of pile.logs) {
+    if (l.depth_end <= l.depth_start) continue; // jornada sin avance
+    const name = l.material?.name ?? 'Sin material registrado';
+    const color = l.material?.color ?? NO_MATERIAL;
+    const last = segments[segments.length - 1];
+    if (last && last.name === name && Math.abs(last.to - l.depth_start) < 0.001) {
+      last.to = l.depth_end;
+      last.dates.push(l.date);
+    } else {
+      segments.push({ name, color, pattern: l.material?.pattern ?? null, from: l.depth_start, to: l.depth_end, dates: [l.date] });
+    }
+  }
+  return segments;
+}
 
 /**
- * Perfil vertical de la pila sobre el perfil geotécnico: cada jornada de excavación con su color
- * (la de hoy en verde), la campana al fondo y la cota de diseño.
+ * Perfil vertical de la pila: a la izquierda el material que se fue encontrando según lo registrado en
+ * cada jornada (no el estudio geotécnico); a la derecha cada jornada de excavación con su color (la de
+ * hoy en verde), la campana al fondo y la cota de diseño.
  */
-export function PileProfile({ pile, strata }: { pile: PileDetail; strata: Stratum[] }) {
+export function PileProfile({ pile }: { pile: PileDetail }) {
   const width = 300;
   const top = 18;
   const height = 360;
-  const maxDepth = Math.max(pile.target_depth, pile.current_depth, ...strata.map((s) => s.depth_end)) + 0.5;
+  const maxDepth = Math.max(pile.target_depth, pile.current_depth) + 0.5;
+  const segments = materialSegments(pile);
   const sy = (height - top - 10) / maxDepth;
   const y = (d: number) => top + d * sy;
   const cx = 190;
@@ -31,34 +47,27 @@ export function PileProfile({ pile, strata }: { pile: PileDetail; strata: Stratu
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
-      <defs>
-        <pattern id="pp-clay" width="8" height="8" patternUnits="userSpaceOnUse">
-          <rect width="8" height="8" fill="#fef3c7" />
-          <path d="M0 4 H8" stroke="#d6b26b" strokeWidth="0.8" />
-        </pattern>
-        <pattern id="pp-gravel" width="10" height="10" patternUnits="userSpaceOnUse">
-          <rect width="10" height="10" fill="#f1f5f9" />
-          <circle cx="3" cy="3" r="1.4" fill="#94a3b8" />
-          <circle cx="8" cy="7" r="1.1" fill="#94a3b8" />
-        </pattern>
-        <pattern id="pp-sand" width="6" height="6" patternUnits="userSpaceOnUse">
-          <rect width="6" height="6" fill="#fefce8" />
-          <circle cx="2" cy="2" r="0.6" fill="#ca8a04" />
-        </pattern>
-        <pattern id="pp-rock" width="12" height="12" patternUnits="userSpaceOnUse">
-          <rect width="12" height="12" fill="#ffedd5" />
-          <path d="M0 12 L12 0" stroke="#d97706" strokeWidth="0.8" />
-        </pattern>
-      </defs>
-
-      {/* Estratos */}
-      {strata.map((s, i) => (
-        <g key={`${s.name}-${i}`}>
-          <rect x={0} y={y(s.depth_start)} width={130} height={(s.depth_end - s.depth_start) * sy} fill={PATTERN_FILL[s.pattern ?? ''] ?? '#f8fafc'} stroke={s.color ?? '#cbd5e1'} strokeWidth="0.8" />
-          <text x={6} y={y(s.depth_start) + 12} fontSize="9" fontWeight="bold" fill="#334155">{s.name}</text>
-          <text x={6} y={y(s.depth_start) + 23} fontSize="8" fill="#64748b" fontFamily="monospace">{s.depth_start.toFixed(1)}–{s.depth_end.toFixed(1)} m</text>
-        </g>
-      ))}
+      {/* Material encontrado por tramo, según lo registrado cada día */}
+      <rect x={0} y={y(0)} width={130} height={(pile.target_depth) * sy} fill="#f8fafc" stroke="#e2e8f0" strokeDasharray="3 3" />
+      {pile.current_depth < pile.target_depth && (
+        <text x={65} y={y((pile.current_depth + pile.target_depth) / 2)} textAnchor="middle" fontSize="8.5" fill="#94a3b8" fontWeight="bold">Por excavar</text>
+      )}
+      {segments.map((s, i) => {
+        const h = (s.to - s.from) * sy;
+        return (
+          <g key={`${s.name}-${i}`}>
+            <defs><MaterialPatternDef id={`pp-mat-${pile.id}-${i}`} pattern={s.pattern} color={s.color} /></defs>
+            <rect x={0} y={y(s.from)} width={130} height={h} fill={`url(#pp-mat-${pile.id}-${i})`} stroke={s.color} strokeWidth="0.8">
+              <title>{`${s.name}: ${s.from.toFixed(2)}–${s.to.toFixed(2)} m (${s.dates.length} jornada(s))`}</title>
+            </rect>
+            {h >= 11 && <text x={6} y={y(s.from) + Math.min(12, h - 2)} fontSize="9" fontWeight="bold" fill="#334155">{s.name}</text>}
+            {h >= 22 && <text x={6} y={y(s.from) + 23} fontSize="8" fill="#64748b" fontFamily="monospace">{s.from.toFixed(1)}–{s.to.toFixed(1)} m</text>}
+          </g>
+        );
+      })}
+      {segments.length === 0 && (
+        <text x={65} y={y(0) + 14} textAnchor="middle" fontSize="8.5" fill="#94a3b8" fontWeight="bold">Sin excavación registrada</text>
+      )}
 
       {/* Escala */}
       {Array.from({ length: Math.floor(maxDepth) + 1 }, (_, d) => d).filter((d) => d % 2 === 0).map((d) => (

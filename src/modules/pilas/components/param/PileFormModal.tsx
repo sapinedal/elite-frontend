@@ -20,6 +20,7 @@ type Form = Record<keyof PileInput, string>;
 
 const toForm = (p: PileSummary | null, d: TowerDashboard): Form => ({
   code: p?.code ?? '',
+  number: p?.number ?? '',
   name: p?.name ?? '',
   axis_x: p?.axis_x ?? '',
   axis_y: p?.axis_y ?? '',
@@ -80,6 +81,7 @@ export function PileFormModal({ isOpen, dashboard, pile, onClose, onSaved }: Pro
     setError(null);
     const payload: PileInput = {
       code: form.code.trim(),
+      number: form.number.trim() || null,
       name: form.name.trim() || null,
       axis_x: form.axis_x.trim() || null,
       axis_y: form.axis_y.trim() || null,
@@ -131,7 +133,11 @@ export function PileFormModal({ isOpen, dashboard, pile, onClose, onSaved }: Pro
               <label className={labelClass}>Código</label>
               <input value={form.code} onChange={set('code')} className={`${inputClass} uppercase`} placeholder="Ej. A5" required maxLength={20} autoFocus />
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="space-y-1.5">
+              <label className={labelClass}>Número en obra</label>
+              <input value={form.number} onChange={set('number')} className={`${inputClass} uppercase`} placeholder="Ej. P12" maxLength={20} />
+            </div>
+            <div className="space-y-1.5">
               <label className={labelClass}>Nombre</label>
               <input value={form.name} onChange={set('name')} className={inputClass} placeholder={`Pila ${form.code.toUpperCase() || 'A5'}`} maxLength={255} />
             </div>

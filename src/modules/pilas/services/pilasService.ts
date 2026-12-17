@@ -73,6 +73,16 @@ export const pilasService = {
     return data.data;
   },
 
+  async addSteel(pileId: number, payload: { date: string; notes: string | null }): Promise<PileDetail> {
+    const { data } = await api.post(`${base}/piles/${pileId}/acero`, payload);
+    return data.data;
+  },
+
+  async deleteSteel(pileId: number): Promise<PileDetail> {
+    const { data } = await api.delete(`${base}/piles/${pileId}/acero`);
+    return data.data;
+  },
+
   async addPour(pileId: number, payload: Record<string, unknown>): Promise<PileDetail> {
     const { data } = await api.post(`${base}/piles/${pileId}/vaciado`, payload);
     return data.data;

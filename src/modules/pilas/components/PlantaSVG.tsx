@@ -248,7 +248,7 @@ export function PlantaSVG({ piles, axesX, axesY, selectedId, onSelect, filter = 
                     <animate attributeName="opacity" values="0.9;0;0" dur="2s" repeatCount="indefinite" />
                   </circle>
                 )}
-                <circle cx={cx} cy={cy} r={rBell} fill={poured ? 'rgba(14,165,233,0.22)' : p.status === 'done' ? 'rgba(16,185,129,0.15)' : 'rgba(255,255,255,0.04)'} stroke={meta.color} strokeWidth="1" strokeDasharray="3 2" opacity={0.85} />
+                <circle cx={cx} cy={cy} r={rBell} fill={poured ? 'rgba(14,165,233,0.22)' : p.status === 'done' ? 'rgba(16,185,129,0.15)' : p.status === 'steel' ? 'rgba(234,179,8,0.18)' : 'rgba(255,255,255,0.04)'} stroke={meta.color} strokeWidth="1" strokeDasharray="3 2" opacity={0.85} />
                 <circle cx={cx} cy={cy} r={rCasing} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="0.8" />
                 <circle className="fuste transition-all" cx={cx} cy={cy} r={rShaft} fill={meta.color} stroke={selected ? BRAND_ORANGE : '#001a26'} strokeWidth={selected ? 3 : 1.2} filter={glow} />
                 {poured ? (
@@ -260,10 +260,10 @@ export function PlantaSVG({ piles, axesX, axesY, selectedId, onSelect, filter = 
                   </>
                 )}
                 <text x={cx} y={cy + rBell + 11} textAnchor="middle" fill={selected ? BRAND_ORANGE : poured ? '#7dd3fc' : p.status === 'digging' ? '#fdba74' : 'rgba(255,255,255,0.8)'} fontSize={selected ? 10.5 : 9} fontWeight={selected ? 900 : 700} fontFamily="ui-monospace, monospace">
-                  {p.code}
+                  {p.number ?? p.code}
                 </text>
                 {(poured || p.current_depth > 0) && (
-                  <text x={cx} y={cy - rBell - 4} textAnchor="middle" fill={poured ? '#7dd3fc' : p.status === 'done' ? '#6ee7b7' : '#fdba74'} fontSize="8" fontWeight="800" fontFamily="ui-monospace, monospace">
+                  <text x={cx} y={cy - rBell - 4} textAnchor="middle" fill={poured ? '#7dd3fc' : p.status === 'done' ? '#6ee7b7' : p.status === 'steel' ? '#fde047' : '#fdba74'} fontSize="8" fontWeight="800" fontFamily="ui-monospace, monospace">
                     {poured ? 'VACIADA' : `${p.current_depth.toFixed(1)}m`}
                   </text>
                 )}
@@ -277,7 +277,7 @@ export function PlantaSVG({ piles, axesX, axesY, selectedId, onSelect, filter = 
             className="absolute z-20 pointer-events-none bg-[#00283a]/95 backdrop-blur border border-[#EE9D4C]/40 rounded-2xl px-3.5 py-2.5 text-xs text-white/80 shadow-2xl min-w-[190px]"
             style={{ left: Math.min(hover.x + 16, (wrapRef.current?.clientWidth ?? 0) - 210), top: hover.y + 16 }}
           >
-            <p className="font-black text-white text-sm">{hover.pile.name} <span className="text-white/50 font-bold text-xs">· {hover.pile.type}</span></p>
+            <p className="font-black text-white text-sm">{hover.pile.label} <span className="text-white/50 font-bold text-xs">· {hover.pile.type}</span></p>
             <p className="font-black mt-0.5" style={{ color: STATUS_META[hover.pile.status].color }}>{STATUS_META[hover.pile.status].label} · {hover.pile.progress_pct}%</p>
             <p className="mt-1.5">Profundidad <strong className="text-white">{fmtM(hover.pile.current_depth)}</strong> de {fmtM(hover.pile.target_depth)}</p>
             <p>Ejes {hover.pile.axis_x || '—'} / {hover.pile.axis_y || '—'}</p>
