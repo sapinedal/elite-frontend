@@ -126,7 +126,6 @@ export function PlantaSVG({ piles, axesX, axesY, selectedId, onSelect, filter = 
       {/* Encabezado de la planta */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: BRAND_ORANGE, boxShadow: `0 0 8px ${BRAND_ORANGE}` }} />
           <p className="text-sm font-black text-white truncate">{title}</p>
           <p className="hidden md:block text-[11px] font-semibold text-white/50 truncate">
             Ejes {axisRange(axesX)} · {axisRange(axesY)} · {piles.length} pilas
