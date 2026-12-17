@@ -3,6 +3,7 @@ import { Camera, FileText, Loader2, Paperclip, Shovel, X } from 'lucide-react';
 import { ModalShell, inputClass, labelClass } from '../../../components/ui/ModalShell';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { useNotification } from '../../../context/NotificationContext';
+import { useAuth } from '../../../context/AuthContext';
 import { getErrorMessage } from '../../../lib/apiError';
 import { pilasService } from '../services/pilasService';
 import { compressImage } from '../../../lib/compressImage';
@@ -29,8 +30,11 @@ const parseNum = (v: string) => {
  */
 export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
   const { showNotification } = useNotification();
+  const { user } = useAuth();
+  // Jornada sin metros excavados (p. ej. solo vaciado de anillo): solo con permiso y con nota obligatoria
+  const canNoAdvance = user?.permissions?.includes('pilas.sin_avance') ?? false;
   const [materials, setMaterials] = useState<Material[]>([]);
-  const [mode, setMode] = useState<'final' | 'delta'>('final');
+  const [mode, setMode] = useState<'final' | 'delta' | 'none'>('final');
   const [date, setDate] = useState(todayIso());
   const [value, setValue] = useState('');
   const [materialId, setMaterialId] = useState<number | null>(null);
@@ -95,10 +99,15 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
 
   const base = editing ? editing.depth_start : pile.current_depth;
   const num = parseNum(value);
-  const depthEnd = num != null ? (mode === 'delta' ? base + num : num) : null;
+  const depthEnd = mode === 'none' ? base : num != null ? (mode === 'delta' ? base + num : num) : null;
   const advance = depthEnd != null ? depthEnd - base : null;
   const hasSupport = !!support || (!!editing?.mochos && !!editing.support_url);
-  const missing = depthEnd == null ? 'la profundidad' : !materialId ? 'el material' : mochos == null ? 'si hubo mochos' : mochos && !hasSupport ? 'el soporte de mochos' : null;
+  const noAdvance = depthEnd != null && Math.round((depthEnd - base) * 100) <= 0;
+  const missing = depthEnd == null
+    ? 'la profundidad'
+    : noAdvance
+      ? (!canNoAdvance ? 'avance: la cota debe ser mayor que la anterior' : !notes.trim() ? 'la nota de por qué no hubo avance' : mochos && !hasSupport ? 'el soporte de mochos' : null)
+      : !materialId ? 'el material' : mochos == null ? 'si hubo mochos' : mochos && !hasSupport ? 'el soporte de mochos' : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,7 +130,7 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
     try {
       const updated = editing
         ? await pilasService.updateProgress(editing.id, { date, depth_end: Number(depthEnd.toFixed(2)), ...fields })
-        : await pilasService.addProgress(pile.id, { date, mode, value: num!, ...fields });
+        : await pilasService.addProgress(pile.id, { date, mode, value: mode === 'none' ? undefined : num!, ...fields });
       showNotification(editing ? 'Registro corregido.' : `Avance registrado en ${pile.code}.`, 'success');
       onSaved(updated);
     } catch (err) {
@@ -150,11 +159,12 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
     >
       <form id="avance-form" onSubmit={submit} autoComplete="off" className="space-y-5">
         {!editing && (
-          <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl">
+          <div className={`grid ${canNoAdvance ? 'grid-cols-3' : 'grid-cols-2'} gap-2 p-1.5 bg-slate-100 rounded-2xl`}>
             {([
               ['final', 'Profundidad total alcanzada'],
               ['delta', 'Metros excavados hoy'],
-            ] as const).map(([m, label]) => (
+              ...(canNoAdvance ? [['none', 'Sin avance (con nota)']] : []),
+            ] as [typeof mode, string][]).map(([m, label]) => (
               <button key={m} type="button" onClick={() => setMode(m)} className={`py-2.5 rounded-xl text-xs font-black transition ${mode === m ? 'bg-white text-[#004C6C] shadow-sm' : 'text-slate-500'}`}>
                 {label}
               </button>
@@ -167,18 +177,25 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
             <label className={labelClass}>Fecha de la jornada</label>
             <input type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} className={inputClass} required />
           </div>
+          {mode === 'none' ? (
+            <div className="space-y-1.5">
+              <label className={labelClass}>Metros excavados</label>
+              <p className="px-4 py-3 rounded-2xl bg-slate-100 text-sm font-bold text-slate-500">0 m · se mantiene en {fmtM(base)}</p>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <label className={labelClass}>{mode === 'final' ? 'Profundidad total (m)' : 'Metros excavados (+m)'}</label>
+              <input type="number" step="0.01" min={editing ? '0' : '0.01'} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={inputClass} placeholder={mode === 'final' ? `Ej. ${(base + 1).toFixed(2)}` : 'Ej. 1.20'} autoFocus required />
+            </div>
+          )}
           <div className="space-y-1.5">
-            <label className={labelClass}>{mode === 'final' ? 'Profundidad total (m)' : 'Metros excavados (+m)'}</label>
-            <input type="number" step="0.01" min="0.01" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={inputClass} placeholder={mode === 'final' ? `Ej. ${(base + 1).toFixed(2)}` : 'Ej. 1.20'} autoFocus required />
-          </div>
-          <div className="space-y-1.5">
-            <label className={labelClass}>Material encontrado</label>
+            <label className={labelClass}>Material encontrado{noAdvance && <span className="normal-case tracking-normal font-semibold text-slate-400"> (opcional)</span>}</label>
             <CustomSelect options={materialOptions} value={materialId ?? ''} onChange={(v) => setMaterialId(v ? Number(v) : null)} placeholder="Selecciona…" searchable={materialOptions.length > 8} className={selectClass} />
           </div>
         </div>
 
-        {depthEnd != null && (
-          <div className={`p-4 rounded-2xl border text-sm font-bold grid grid-cols-3 gap-3 ${advance != null && advance > 0 ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-red-50 border-red-100 text-red-700'}`}>
+        {depthEnd != null && mode !== 'none' && (
+          <div className={`p-4 rounded-2xl border text-sm font-bold grid grid-cols-3 gap-3 ${advance != null && advance > 0 ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : noAdvance && canNoAdvance ? 'bg-amber-50 border-amber-100 text-amber-800' : 'bg-red-50 border-red-100 text-red-700'}`}>
             <div><p className="text-[10px] uppercase tracking-widest opacity-70">Profundidad anterior</p>{fmtM(base)}</div>
             <div><p className="text-[10px] uppercase tracking-widest opacity-70">Profundidad total</p>{fmtM(depthEnd)}</div>
             <div><p className="text-[10px] uppercase tracking-widest opacity-70">Avance del día</p>{advance != null ? `${advance >= 0 ? '+' : ''}${advance.toFixed(2)} m` : '—'}</div>
@@ -253,8 +270,8 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
         </div>
 
         <div className="space-y-1.5">
-          <label className={labelClass}>Notas</label>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className={inputClass} placeholder="Presencia de agua, anillos vaciados, novedades de la jornada…" />
+          <label className={labelClass}>Notas{noAdvance && canNoAdvance && <span className="normal-case tracking-normal font-semibold text-amber-600"> · obligatoria: ¿por qué no hubo avance?</span>}</label>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className={`${inputClass} ${noAdvance && canNoAdvance && !notes.trim() ? 'ring-2 ring-amber-300' : ''}`} placeholder={noAdvance ? 'Ej. Solo se vació el anillo del tramo 3; lluvia; sin personal…' : 'Presencia de agua, anillos vaciados, novedades de la jornada…'} required={noAdvance} />
         </div>
 
         {error && <p className="p-3 rounded-2xl bg-red-50 border border-red-100 text-xs font-bold text-red-600">{error}</p>}

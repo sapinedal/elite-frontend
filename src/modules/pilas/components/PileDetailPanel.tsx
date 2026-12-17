@@ -146,7 +146,7 @@ export const PileDetailPanel = forwardRef<HTMLDivElement, Props>(function PileDe
                       {fmtDate(l.date)} {l.date === today && <span className="ml-1 text-emerald-600">· hoy</span>}
                     </p>
                     <div className="flex items-center gap-1">
-                      <span className="font-black text-emerald-600 mr-1">+{l.advance.toFixed(2)} m</span>
+                      {l.advance > 0 ? <span className="font-black text-emerald-600 mr-1">+{l.advance.toFixed(2)} m</span> : <span className="px-2 py-0.5 rounded-lg bg-amber-50 font-black text-amber-700 mr-1">Sin avance</span>}
                       {canRegister && !poured && (
                         <>
                           <button type="button" onClick={() => onEditLog(l)} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#004C6C]" title="Corregir"><Pencil size={13} /></button>
