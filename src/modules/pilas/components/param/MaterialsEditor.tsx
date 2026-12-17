@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Gem, Loader2, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useConfirm } from '../../../../context/ConfirmContext';
+import { CustomSelect } from '../../../../components/ui/CustomSelect';
 import { useNotification } from '../../../../context/NotificationContext';
 import { getErrorMessage } from '../../../../lib/apiError';
 import { pilasService } from '../../services/pilasService';
@@ -91,9 +92,13 @@ export function MaterialsEditor() {
     <div className="grid grid-cols-[44px_44px_1fr_1fr_1.2fr_auto] gap-2 items-center p-2 rounded-2xl bg-blue-50/50 border border-blue-100">
       <MaterialSwatch pattern={draft.pattern} color={draft.color} />
       <input type="color" value={draft.color} onChange={(e) => setDraft((d) => ({ ...d, color: e.target.value }))} className="h-9 w-full rounded-xl cursor-pointer bg-transparent border border-slate-200" title="Color" />
-      <select value={draft.pattern} onChange={(e) => setDraft((d) => ({ ...d, pattern: e.target.value as MaterialPatternKey }))} className={cell} title="Fondo">
-        {MATERIAL_PATTERNS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-      </select>
+      <CustomSelect
+        options={MATERIAL_PATTERNS.map((p) => ({ ...p, icon: <MaterialSwatch pattern={p.value} color={draft.color} className="h-5 w-8" /> }))}
+        value={draft.pattern}
+        onChange={(v) => setDraft((d) => ({ ...d, pattern: (v || 'solid') as MaterialPatternKey }))}
+        placeholder="Fondo"
+        className="w-full flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700 cursor-pointer"
+      />
       <input value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} placeholder="Nombre (ej. Arcilla)" className={cell} autoFocus onKeyDown={(e) => e.key === 'Enter' && save()} />
       <input value={draft.description} onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} placeholder="Descripción (opcional)" className={cell} onKeyDown={(e) => e.key === 'Enter' && save()} />
       <div className="flex gap-1">

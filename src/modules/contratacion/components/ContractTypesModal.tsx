@@ -146,11 +146,20 @@ const ContractTypesContent: React.FC<Omit<ContractTypesModalProps, 'isOpen'>> = 
               className="flex items-center justify-center gap-2 px-5 py-3 bg-[#EE9D4C] hover:bg-[#e08a35] text-white rounded-2xl font-bold text-sm disabled:opacity-50">
               {busy && editingId === null && deletingId === null ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />} Agregar
             </button>
-            <label className="md:col-span-3 flex items-center gap-2 text-xs font-bold text-slate-500 cursor-pointer ml-1">
-              <input type="checkbox" className="h-4 w-4 accent-[#004C6C]" checked={newType.requires_documents ?? true}
-                onChange={(e) => setNewType({ ...newType, requires_documents: e.target.checked })} />
-              Exige documentos (legal, pliego, contrato, acta de inicio). Desmárcalo para órdenes de servicio.
-            </label>
+            <div className="md:col-span-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 shrink-0">¿Exige documentos?</span>
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl w-full sm:w-72">
+                {([[true, 'Sí, exige'], [false, 'No (ej. ODS)']] as const).map(([value, label]) => {
+                  const active = (newType.requires_documents ?? true) === value;
+                  return (
+                    <button key={label} type="button" disabled={busy} onClick={() => setNewType({ ...newType, requires_documents: value })}
+                      className={`py-2 rounded-xl text-xs font-black transition ${active ? (value ? 'bg-white text-[#004C6C] shadow-sm' : 'bg-amber-500 text-white shadow-sm') : 'text-slate-500 hover:bg-white/60'}`}>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </form>
 
           {/* Lista */}
