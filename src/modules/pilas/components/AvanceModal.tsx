@@ -5,6 +5,7 @@ import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { useNotification } from '../../../context/NotificationContext';
 import { getErrorMessage } from '../../../lib/apiError';
 import { pilasService } from '../services/pilasService';
+import { compressImage } from '../../../lib/compressImage';
 import type { Material, PileDetail, ProgressLog } from '../types';
 import { fmtM, todayIso } from '../constants';
 
@@ -39,6 +40,18 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
   const [support, setSupport] = useState<File | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+
+  const pickPhoto = async (f: File | undefined) => {
+    if (!f) return;
+    setPreparingPhoto(true);
+    try {
+      setPhoto(await compressImage(f));
+      setRemovePhoto(false);
+    } finally {
+      setPreparingPhoto(false);
+    }
+  };
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +142,7 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
       footer={
         <div className="flex justify-end gap-3">
           <button type="button" onClick={onClose} className="px-5 py-3 rounded-2xl text-sm font-bold text-slate-500 hover:bg-slate-100">Cancelar</button>
-          <button type="submit" form="avance-form" disabled={saving || !!missing} title={missing ? `Falta ${missing}` : ''} className="px-6 py-3 rounded-2xl text-sm font-black bg-[#004C6C] text-white hover:bg-[#003850] disabled:opacity-50 flex items-center gap-2">
+          <button type="submit" form="avance-form" disabled={saving || preparingPhoto || !!missing} title={missing ? `Falta ${missing}` : ''} className="px-6 py-3 rounded-2xl text-sm font-black bg-[#004C6C] text-white hover:bg-[#003850] disabled:opacity-50 flex items-center gap-2">
             {saving && <Loader2 size={16} className="animate-spin" />} Guardar
           </button>
         </div>
@@ -208,7 +221,7 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
               ) : (
                 <label className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl border border-dashed border-amber-300 bg-white text-xs font-black text-amber-700 cursor-pointer hover:bg-amber-50">
                   <Paperclip size={14} /> Adjuntar foto o documento
-                  <input type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" className="hidden" onChange={(e) => setSupport(e.target.files?.[0] ?? null)} />
+                  <input type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; setSupport(f ? await compressImage(f) : null); }} />
                 </label>
               )}
             </div>
@@ -226,15 +239,15 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
                 <p className="truncate">{photo?.name ?? editing?.photo_name ?? 'Foto actual'}</p>
                 <label className="inline-block mt-1 text-[#004C6C] hover:underline cursor-pointer">
                   Cambiar foto
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(f); setRemovePhoto(false); } }} />
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
                 </label>
               </div>
               <button type="button" onClick={() => { setPhoto(null); if (editing?.photo_url) setRemovePhoto(true); }} className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Quitar foto"><X size={16} /></button>
             </div>
           ) : (
             <label className="flex items-center justify-center gap-2 px-3 py-4 rounded-2xl border border-dashed border-slate-300 bg-white text-xs font-black text-slate-500 cursor-pointer hover:bg-slate-50 hover:text-[#004C6C]">
-              <Camera size={16} /> Tomar o subir foto
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(f); }} />
+              {preparingPhoto ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />} {preparingPhoto ? 'Preparando foto…' : 'Tomar o subir foto'}
+              <input type="file" accept="image/*" className="hidden" disabled={preparingPhoto} onChange={(e) => pickPhoto(e.target.files?.[0])} />
             </label>
           )}
         </div>
