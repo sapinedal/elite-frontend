@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Tag, Plus, Edit2, Trash2, Loader2, Check, AlertCircle } from 'lucide-react';
+import { X, Tag, Plus, Edit2, Trash2, Loader2, Check, AlertCircle, FileCheck2, FileX2 } from 'lucide-react';
 import { Portal } from '../../../components/ui/Portal';
 import { useNotification } from '../../../context/NotificationContext';
 import { contratacionService, getApiErrorMessage } from '../services/contratacionService';
@@ -16,7 +16,7 @@ interface ContractTypesModalProps {
 const inputClass =
   'w-full bg-white border border-slate-100 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:border-[#004C6C] outline-none transition-all shadow-sm placeholder:text-slate-300 disabled:opacity-60';
 
-const emptyForm: ContractTypePayload = { name: '', description: '' };
+const emptyForm: ContractTypePayload = { name: '', description: '', requires_documents: true };
 
 // El contenido se monta en cada apertura (Portal lo desmonta al cerrar), así arranca con la lista fresca
 export const ContractTypesModal: React.FC<ContractTypesModalProps> = ({ isOpen, ...props }) => (
@@ -66,7 +66,7 @@ const ContractTypesContent: React.FC<Omit<ContractTypesModalProps, 'isOpen'>> = 
     e.preventDefault();
     if (!newType.name.trim()) return;
     const ok = await run(
-      () => contratacionService.createContractType({ name: newType.name.trim(), description: newType.description?.trim() || null }),
+      () => contratacionService.createContractType({ name: newType.name.trim(), description: newType.description?.trim() || null, requires_documents: newType.requires_documents ?? true }),
       'Tipo de contrato creado.'
     );
     if (ok) setNewType(emptyForm);
@@ -85,6 +85,15 @@ const ContractTypesContent: React.FC<Omit<ContractTypesModalProps, 'isOpen'>> = 
       'Tipo de contrato actualizado.'
     );
     if (ok) setEditingId(null);
+  };
+
+  // Activa o quita la exigencia de adjuntos para todos los contratos de este tipo
+  const toggleDocuments = (type: ContractTypeOption) => {
+    const requires = !(type.requires_documents ?? true);
+    run(
+      () => contratacionService.updateContractType(type.id, { name: type.name, requires_documents: requires }),
+      requires ? `«${type.name}» vuelve a exigir documentos.` : `«${type.name}» ya no exige documentos.`
+    );
   };
 
   const handleDelete = async (id: number) => {
@@ -137,6 +146,11 @@ const ContractTypesContent: React.FC<Omit<ContractTypesModalProps, 'isOpen'>> = 
               className="flex items-center justify-center gap-2 px-5 py-3 bg-[#EE9D4C] hover:bg-[#e08a35] text-white rounded-2xl font-bold text-sm disabled:opacity-50">
               {busy && editingId === null && deletingId === null ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />} Agregar
             </button>
+            <label className="md:col-span-3 flex items-center gap-2 text-xs font-bold text-slate-500 cursor-pointer ml-1">
+              <input type="checkbox" className="h-4 w-4 accent-[#004C6C]" checked={newType.requires_documents ?? true}
+                onChange={(e) => setNewType({ ...newType, requires_documents: e.target.checked })} />
+              Exige documentos (legal, pliego, contrato, acta de inicio). Desmárcalo para órdenes de servicio.
+            </label>
           </form>
 
           {/* Lista */}
@@ -188,7 +202,12 @@ const ContractTypesContent: React.FC<Omit<ContractTypesModalProps, 'isOpen'>> = 
                       <p className="font-black text-slate-700 truncate">{type.name}</p>
                       {type.description && <p className="text-[11px] font-bold text-slate-400 truncate">{type.description}</p>}
                     </div>
-                    <div className="flex gap-1 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button onClick={() => toggleDocuments(type)} disabled={busy}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors ${(type.requires_documents ?? true) ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'}`}
+                        title={(type.requires_documents ?? true) ? 'Clic para que este tipo no exija documentos' : 'Clic para volver a exigir documentos'}>
+                        {(type.requires_documents ?? true) ? <><FileCheck2 size={14} /> Exige documentos</> : <><FileX2 size={14} /> Sin documentos</>}
+                      </button>
                       <button onClick={() => startEdit(type)} disabled={busy}
                         className="p-2 text-slate-500 hover:bg-slate-100 rounded-xl" title="Editar">
                         <Edit2 size={16} />

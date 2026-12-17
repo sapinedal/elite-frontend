@@ -343,7 +343,8 @@ export default function ContratacionPage() {
       <ContractTypesModal
         isOpen={typesOpen}
         onClose={() => setTypesOpen(false)}
-        onChanged={refreshCatalogs}
+        // Cambiar si un tipo exige documentos cambia las alertas de sus contratos
+        onChanged={() => { refreshCatalogs(); refresh(); }}
         canDelete={canDelete}
       />
 

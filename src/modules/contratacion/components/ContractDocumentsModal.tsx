@@ -296,6 +296,13 @@ export const ContractDocumentsModal: React.FC<ContractDocumentsModalProps> = ({
                   Tamaño máximo por envío: {catalogs.max_upload_mb} MB.
                 </p>
 
+                {!contract.documents_required && (
+                  <div className="mb-6 p-4 bg-sky-50 border border-sky-100 rounded-2xl text-xs font-bold text-sky-800 flex items-start gap-2">
+                    <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
+                    <span>«{contract.contract_type?.name ?? 'Este tipo de contrato'}» no exige documentos: puedes adjuntar lo que quieras, pero no se marcan faltantes.</span>
+                  </div>
+                )}
+
                 {contract.missing_documents.length > 0 && (
                   <div className="mb-6 p-4 bg-orange-50 border border-orange-100 rounded-2xl text-xs font-bold text-orange-700 flex items-start gap-2">
                     <AlertTriangle size={16} className="shrink-0 mt-0.5" />
@@ -313,7 +320,7 @@ export const ContractDocumentsModal: React.FC<ContractDocumentsModalProps> = ({
                         <div key={folder.key} className="bg-white rounded-3xl border border-slate-100 p-5 space-y-4 lg:col-span-2">
                           <div className="flex items-center justify-between">
                             <h3 className="font-black text-[#004C6C] text-sm tracking-tight">{folder.name}</h3>
-                            {statusBadge(hasMissing, true)}
+                            {statusBadge(hasMissing, contract.documents_required)}
                           </div>
                           {linkControls(folder.key, folder.name)}
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -338,8 +345,8 @@ export const ContractDocumentsModal: React.FC<ContractDocumentsModalProps> = ({
                       );
                     }
 
-                    const required = catalogs.required_folders.includes(folder.key)
-                      || contract.missing_documents.some((m) => m.key === folder.key);
+                    const required = contract.documents_required && (catalogs.required_folders.includes(folder.key)
+                      || contract.missing_documents.some((m) => m.key === folder.key));
                     return (
                       <div key={folder.key} className="bg-white rounded-3xl border border-slate-100 p-5 space-y-3">
                         <div className="flex items-center justify-between gap-2">

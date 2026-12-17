@@ -8,11 +8,14 @@ export interface ContractTypeOption {
   id: number;
   name: string;
   description?: string | null;
+  /** Contratación exige los adjuntos de este tipo (las Órdenes de Servicio no) */
+  requires_documents?: boolean;
 }
 
 export interface ContractTypePayload {
   name: string;
   description?: string | null;
+  requires_documents?: boolean;
 }
 
 export interface ContractPolicy {
@@ -61,6 +64,8 @@ export interface Contract {
   status: string;
   s3_path: string | null;
   policies: ContractPolicy[];
+  /** false: el tipo de contrato no exige adjuntos (p. ej. Órdenes de Servicio) */
+  documents_required: boolean;
   missing_documents: MissingDocument[];
   expiring_policies: ContractPolicy[];
   documents_count: number;
