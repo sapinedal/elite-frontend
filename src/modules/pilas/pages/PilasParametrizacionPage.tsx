@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CircleDot, Gem, History, Info, Layers, Loader2, Settings2, Trash2, Waypoints } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CircleDot, Gem, History, Layers, Loader2, Settings2, Trash2, Waypoints } from 'lucide-react';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { Tabs } from '../../../components/ui/Tabs';
 import { AuditHistoryModal } from '../../../components/audit/AuditHistoryModal';
@@ -152,15 +152,6 @@ export default function PilasParametrizacionPage() {
               <ArrowLeft size={15} /> Tablero
             </Link>
           </div>
-        </div>
-
-        <div className="flex items-start gap-3 p-4 bg-blue-50/60 border border-blue-100 rounded-2xl text-xs text-slate-600 font-semibold">
-          <Info size={16} className="text-[#004C6C] shrink-0 mt-0.5" />
-          <ul className="space-y-1">
-            <li><strong className="text-[#004C6C]">Centros de costos:</strong> cada torre del proyecto tiene su propia planta. Las torres se crean en Configuración › Proyectos.</li>
-            <li><strong className="text-[#004C6C]">Torres nuevas:</strong> carga la planta con una plantilla, cópiala de una torre igual o créala eje por eje.</li>
-            <li><strong className="text-[#004C6C]">Pilas con avance:</strong> se pueden editar pero no eliminar. Cada cambio queda en el historial con usuario y fecha.</li>
-          </ul>
         </div>
 
         {error && <p className="p-4 bg-red-50 border border-red-100 rounded-2xl text-xs font-bold text-red-600">{error}</p>}
