@@ -61,6 +61,9 @@ export interface ProgressLog {
   mochos: boolean;
   support_url: string | null;
   support_name: string | null;
+  /** Foto opcional de la jornada */
+  photo_url: string | null;
+  photo_name: string | null;
   user: string | null;
 }
 
@@ -82,6 +85,10 @@ export interface ProgressFields {
   mining_inches: number | null;
   mochos: boolean;
   support?: File | null;
+  /** Foto opcional de la jornada */
+  photo?: File | null;
+  /** En una corrección: quitar la foto actual */
+  remove_photo?: boolean;
   notes: string | null;
 }
 

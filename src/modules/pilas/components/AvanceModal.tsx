@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FileText, Loader2, Paperclip, Shovel, X } from 'lucide-react';
+import { Camera, FileText, Loader2, Paperclip, Shovel, X } from 'lucide-react';
 import { ModalShell, inputClass, labelClass } from '../../../components/ui/ModalShell';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { useNotification } from '../../../context/NotificationContext';
@@ -37,6 +37,8 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
   const [mining, setMining] = useState('');
   const [mochos, setMochos] = useState<boolean | null>(null);
   const [support, setSupport] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +52,8 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
     setError(null);
     setMode('final');
     setSupport(null);
+    setPhoto(null);
+    setRemovePhoto(false);
     setDate(editing?.date ?? todayIso());
     setValue(editing ? String(editing.depth_end) : '');
     setMaterialId(editing?.material?.id ?? null);
@@ -68,7 +72,13 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
     return list;
   }, [materials, editing]);
 
+  // Vista previa de la foto elegida
+  const photoPreview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
+  useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
+
   if (!pile) return null;
+
+  const currentPhoto = editing?.photo_url && !removePhoto ? editing.photo_url : null;
 
   const base = editing ? editing.depth_start : pile.current_depth;
   const num = parseNum(value);
@@ -91,6 +101,8 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
       mining_inches: parseNum(mining),
       mochos: !!mochos,
       support: mochos ? support : null,
+      photo,
+      remove_photo: !photo && removePhoto ? true : undefined,
       notes: notes || null,
     };
     try {
@@ -200,6 +212,30 @@ export function AvanceModal({ pile, editing, onClose, onSaved }: Props) {
                 </label>
               )}
             </div>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <label className={labelClass}>Foto de la jornada <span className="normal-case tracking-normal font-semibold text-slate-400">(opcional)</span></label>
+          {photo || currentPhoto ? (
+            <div className="flex items-center gap-3 p-2 rounded-2xl border border-slate-200 bg-slate-50">
+              <a href={photoPreview ?? currentPhoto!} target="_blank" rel="noreferrer" className="shrink-0">
+                <img src={photoPreview ?? currentPhoto!} alt="Foto de la jornada" className="h-20 w-20 rounded-xl object-cover bg-slate-200" />
+              </a>
+              <div className="min-w-0 flex-1 text-xs font-bold text-slate-600">
+                <p className="truncate">{photo?.name ?? editing?.photo_name ?? 'Foto actual'}</p>
+                <label className="inline-block mt-1 text-[#004C6C] hover:underline cursor-pointer">
+                  Cambiar foto
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(f); setRemovePhoto(false); } }} />
+                </label>
+              </div>
+              <button type="button" onClick={() => { setPhoto(null); if (editing?.photo_url) setRemovePhoto(true); }} className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Quitar foto"><X size={16} /></button>
+            </div>
+          ) : (
+            <label className="flex items-center justify-center gap-2 px-3 py-4 rounded-2xl border border-dashed border-slate-300 bg-white text-xs font-black text-slate-500 cursor-pointer hover:bg-slate-50 hover:text-[#004C6C]">
+              <Camera size={16} /> Tomar o subir foto
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(f); }} />
+            </label>
           )}
         </div>
 

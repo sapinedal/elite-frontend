@@ -176,6 +176,11 @@ export const PileDetailPanel = forwardRef<HTMLDivElement, Props>(function PileDe
                       )}
                     </div>
                   )}
+                  {l.photo_url && (
+                    <a href={l.photo_url} target="_blank" rel="noreferrer" className="block mt-2" title={l.photo_name ?? 'Foto de la jornada'}>
+                      <img src={l.photo_url} alt={`Foto ${fmtDate(l.date)}`} loading="lazy" className="h-24 w-full rounded-xl object-cover bg-slate-100 border border-slate-100 hover:opacity-90" />
+                    </a>
+                  )}
                   {l.notes && <p className="font-semibold text-slate-600 mt-1">{l.notes}</p>}
                   {l.user && <p className="text-slate-400 mt-0.5">Registró {l.user}</p>}
                 </div>

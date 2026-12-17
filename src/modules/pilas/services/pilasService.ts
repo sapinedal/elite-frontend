@@ -39,12 +39,12 @@ export const pilasService = {
   },
 
   async addProgress(pileId: number, payload: { date: string; mode: 'final' | 'delta'; value: number } & ProgressFields): Promise<PileDetail> {
-    const { data } = await api.post(`${base}/piles/${pileId}/avances`, progressForm({ ...payload, support: payload.support ?? undefined }), multipart);
+    const { data } = await api.post(`${base}/piles/${pileId}/avances`, progressForm({ ...payload, support: payload.support ?? undefined, photo: payload.photo ?? undefined }), multipart);
     return data.data;
   },
 
   async updateProgress(logId: number, payload: { date?: string; depth_end?: number } & Partial<ProgressFields>): Promise<PileDetail> {
-    const { data } = await api.post(`${base}/avances/${logId}`, progressForm({ ...payload, support: payload.support ?? undefined }), multipart);
+    const { data } = await api.post(`${base}/avances/${logId}`, progressForm({ ...payload, support: payload.support ?? undefined, photo: payload.photo ?? undefined }), multipart);
     return data.data;
   },
 
