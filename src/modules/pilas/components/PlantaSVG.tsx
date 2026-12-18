@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minus, Plus } from 'lucide-react';
+import { Maximize2, Minus, Plus, RotateCw } from 'lucide-react';
 import type { Axis, PileStatus, PileSummary } from '../types';
 import { STATUS_META, STATUS_ORDER, fmtM } from '../constants';
 
@@ -26,6 +26,7 @@ const PAD_RIGHT = 45;
 const PAD_BOTTOM = 45;
 
 const BRAND_ORANGE = '#EE9D4C';
+const ROTATION_STORAGE_KEY = 'elite.pilas.plantaRotada';
 
 /**
  * Planta de localización de la cimentación: ejes con sus cotas y cada pila a escala (campana punteada,
@@ -47,8 +48,16 @@ export function PlantaSVG({ piles, axesX, axesY, selectedId, onSelect, filter = 
     return { minX, minY, maxX, maxY, width: PAD_LEFT + (maxX - minX) * SCALE + PAD_RIGHT, height: PAD_TOP + (maxY - minY) * SCALE + PAD_BOTTOM };
   }, [axesX, axesY, piles]);
 
-  const px = (x: number) => PAD_LEFT + (x - extent.minX) * SCALE;
-  const py = (y: number) => PAD_TOP + (y - extent.minY) * SCALE;
+  // Giro de 180°: se invierten ambas coordenadas (los textos siguen derechos y los ejes quedan arriba/izquierda)
+  const [rotated, setRotated] = useState(() => localStorage.getItem(ROTATION_STORAGE_KEY) !== '0');
+  const toggleRotation = () =>
+    setRotated((r) => {
+      localStorage.setItem(ROTATION_STORAGE_KEY, r ? '0' : '1');
+      return !r;
+    });
+
+  const px = (x: number) => PAD_LEFT + (rotated ? extent.maxX - x : x - extent.minX) * SCALE;
+  const py = (y: number) => PAD_TOP + (rotated ? extent.maxY - y : y - extent.minY) * SCALE;
 
   // Ventana visible (zoom y desplazamiento)
   const [view, setView] = useState({ x: 0, y: 0, w: extent.width, h: extent.height });
@@ -147,6 +156,7 @@ export function PlantaSVG({ piles, axesX, axesY, selectedId, onSelect, filter = 
             <span className="w-11 text-center text-[11px] font-black text-white/70 tabular-nums">{zoomPct}%</span>
             <button type="button" title="Acercar" onClick={() => zoomAt(1.3)} className="h-7 w-7 flex items-center justify-center rounded-lg text-white/80 hover:bg-white/10"><Plus size={14} /></button>
             <button type="button" title="Ver toda la planta" onClick={() => setView({ x: 0, y: 0, w: extent.width, h: extent.height })} className="h-7 w-7 flex items-center justify-center rounded-lg text-white/80 hover:bg-white/10"><Maximize2 size={13} /></button>
+            <button type="button" title={rotated ? 'Ver orientación original' : 'Girar planta 180°'} onClick={toggleRotation} className={`h-7 w-7 flex items-center justify-center rounded-lg hover:bg-white/10 ${rotated ? 'text-[#EE9D4C]' : 'text-white/80'}`}><RotateCw size={13} /></button>
           </div>
         </div>
       </div>
