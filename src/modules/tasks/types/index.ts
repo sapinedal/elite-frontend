@@ -29,6 +29,9 @@ export interface Task {
   start_date: string | null;
   scheduled_end_date: string | null;
   actual_end_date: string | null;
+  /** Avance (%): alimenta la programación de obra si la tarea está vinculada a una actividad */
+  progress?: number;
+  schedule_activity_id?: number | null;
   created_at: string;
   updated_at: string;
   
@@ -37,6 +40,7 @@ export interface Task {
   requested_by?: User;
   responsible?: User;
   area?: { id: number; name: string };
+  schedule_activity?: { id: number; name: string } | null;
   observations?: TaskObservation[];
   audit_logs?: TaskAuditLog[];
   observations_count?: number;

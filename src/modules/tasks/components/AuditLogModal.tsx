@@ -19,7 +19,9 @@ const fieldNameMap: Record<string, string> = {
   area_id: 'Área Asignada',
   start_date: 'Fecha de Inicio',
   scheduled_end_date: 'Fecha de Finalización Programada',
-  actual_end_date: 'Fecha de Finalización Real'
+  actual_end_date: 'Fecha de Finalización Real',
+  progress: 'Avance (%)',
+  schedule_activity_id: 'Actividad de la programación (ID)'
 };
 
 export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose, task, isLoading }) => {

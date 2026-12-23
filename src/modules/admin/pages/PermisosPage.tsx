@@ -18,7 +18,9 @@ import {
   Mail,
   HandCoins,
   Receipt,
-  Truck
+  Truck,
+  CalendarRange,
+  NotebookPen
 } from 'lucide-react';
 import { roleService } from '../../users/services/roleService';
 import type { Role, PermissionCatalogResponse } from '../../users/types';
@@ -27,6 +29,8 @@ import type { Role, PermissionCatalogResponse } from '../../users/types';
 const moduleIcons: Record<string, React.ReactNode> = {
   obra: <Building2 className="w-5 h-5 text-blue-600" />,
   pilas: <CircleDot className="w-5 h-5 text-[#EE9D4C]" />,
+  bitacora_obra: <NotebookPen className="w-5 h-5 text-[#EE9D4C]" />,
+  programacion: <CalendarRange className="w-5 h-5 text-[#004C6C]" />,
   bitacora: <ClipboardList className="w-5 h-5 text-[#004C6C]" />,
   kpi: <BarChart3 className="w-5 h-5 text-[#EE9D4C]" />,
   ftra: <Construction className="w-5 h-5 text-amber-600" />,

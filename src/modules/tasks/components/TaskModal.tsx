@@ -35,6 +35,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     area_id: '',
     start_date: '',
     scheduled_end_date: '',
+    progress: 0,
   });
 
   const [submitting, setSubmitting] = useState(false);
@@ -51,6 +52,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         area_id: task.area_id?.toString() || '',
         start_date: task.start_date ? String(task.start_date).split('T')[0] : '',
         scheduled_end_date: task.scheduled_end_date ? String(task.scheduled_end_date).split('T')[0] : '',
+        progress: task.progress ?? 0,
       });
     } else {
       // Estado inicial por defecto para creación
@@ -62,6 +64,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         area_id: '',
         start_date: new Date().toISOString().split('T')[0], // hoy por defecto
         scheduled_end_date: '',
+        progress: 0,
       });
     }
     setLocalError(null);
@@ -83,6 +86,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         area_id: formData.area_id ? Number(formData.area_id) : null,
         start_date: formData.start_date || null,
         scheduled_end_date: formData.scheduled_end_date || null,
+        progress: formData.progress,
       };
 
       await onSave(payload);
@@ -246,6 +250,42 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     value={formData.status}
                     onChange={val => setFormData({ ...formData, status: val as TaskStatus })}
                   />
+                </div>
+
+                {/* Avance: si la tarea ejecuta una actividad de la programación de obra, se refleja en el Gantt */}
+                <div className="space-y-2 md:col-span-2">
+                  <label htmlFor="task-progress" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                    Avance (%)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      id="task-progress"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      disabled={submitting || formData.status === 'Completada'}
+                      value={formData.status === 'Completada' ? 100 : formData.progress}
+                      onChange={e => setFormData({ ...formData, progress: Math.min(100, Math.max(0, Math.round(Number(e.target.value) || 0))) })}
+                      className="w-28 bg-white border border-slate-100 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:border-[#004C6C] outline-none shadow-sm disabled:bg-slate-100/50 disabled:text-slate-400"
+                    />
+                    {formData.status !== 'Completada' && [0, 25, 50, 75, 100].map(value => (
+                      <button
+                        key={value}
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => setFormData({ ...formData, progress: value })}
+                        className={`px-3 py-3 rounded-2xl text-xs font-black border ${formData.progress === value ? 'bg-[#004C6C] text-white border-[#004C6C]' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}
+                      >
+                        {value}%
+                      </button>
+                    ))}
+                  </div>
+                  {task?.schedule_activity && (
+                    <p className="ml-1 text-[11px] font-semibold text-slate-500">
+                      Actualiza la actividad «{task.schedule_activity.name}» de la programación de obra.
+                    </p>
+                  )}
                 </div>
 
                 {/* Área */}

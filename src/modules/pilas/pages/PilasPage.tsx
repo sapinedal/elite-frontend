@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CircleDot, History, Loader2, Map as MapIcon, RefreshCw, Settings2, Table2 } from 'lucide-react';
+import { CircleDot, ClipboardList, Download, HardHat, History, Loader2, Map as MapIcon, RefreshCw, Settings2, Table2 } from 'lucide-react';
 import { CustomSelect } from '../../../components/ui/CustomSelect';
 import { Tabs } from '../../../components/ui/Tabs';
 import { AuditHistoryModal } from '../../../components/audit/AuditHistoryModal';
@@ -17,6 +17,8 @@ import { AvanceModal } from '../components/AvanceModal';
 import { VaciadoModal } from '../components/VaciadoModal';
 import { ProfileModal } from '../components/ProfileModal';
 import { AceroModal } from '../components/AceroModal';
+import { PlanillaModal } from '../components/PlanillaModal';
+import { PilasEjecucion } from '../components/PilasEjecucion';
 import type { PileDetail, PileStatus, PileSummary, ProgressLog, TowerDashboard, TowerOption } from '../types';
 import { STATUS_META, STATUS_ORDER, TOWER_STORAGE_KEY, byPileNumber } from '../constants';
 
@@ -47,6 +49,8 @@ export default function PilasPage() {
   const [editingLog, setEditingLog] = useState<ProgressLog | null>(null);
   const [pourOpen, setPourOpen] = useState(false);
   const [steelOpen, setSteelOpen] = useState(false);
+  const [planillaOpen, setPlanillaOpen] = useState(false);
+  const [exporting, setExporting] = useState<'xlsx' | 'csv' | null>(null);
   const [profileId, setProfileId] = useState<number | null>(null);
   const [audit, setAudit] = useState<{ endpoint: string; subtitle: string } | null>(null);
 
@@ -151,13 +155,13 @@ export default function PilasPage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (avanceOpen || pourOpen || steelOpen || profileId || audit || ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+      if (avanceOpen || pourOpen || steelOpen || planillaOpen || profileId || audit || ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
       if (e.key === 'ArrowRight') navigate(1);
       if (e.key === 'ArrowLeft') navigate(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, avanceOpen, pourOpen, steelOpen, profileId, audit]);
+  }, [navigate, avanceOpen, pourOpen, steelOpen, planillaOpen, profileId, audit]);
 
   const afterSave = (pile: PileDetail) => {
     setSelected(pile);
@@ -210,12 +214,25 @@ export default function PilasPage() {
     }
   };
 
+  const exportPiles = async (format: 'xlsx' | 'csv') => {
+    if (!dashboard) return;
+    setExporting(format);
+    try {
+      await pilasService.export(dashboard.tower.id, dashboard.tower.name, format);
+    } catch (err) {
+      showNotification(getErrorMessage(err, 'No se pudo exportar el seguimiento de pilas.'), 'error');
+    } finally {
+      setExporting(null);
+    }
+  };
+
   const kpis = dashboard?.kpis;
   const hasPiles = (dashboard?.piles.length ?? 0) > 0;
   const towerOptions = towers.map((t) => ({ value: t.id, label: t.name, sublabel: t.piles_count ? `${t.piles_count} pilas` : 'Sin pilas cargadas' }));
 
   const tabs = [
     { id: 'planta', label: 'Planta de cimentación', icon: <MapIcon size={14} /> },
+    { id: 'ejecucion', label: 'En ejecución', icon: <HardHat size={14} />, count: kpis?.active },
     { id: 'tabla', label: 'Tabla de seguimiento', icon: <Table2 size={14} />, count: kpis?.total },
   ];
 
@@ -330,6 +347,18 @@ export default function PilasPage() {
           <div className="flex flex-col items-center gap-3">
             <Tabs items={tabs} activeTab={tab} onChange={setTab} />
             <div className="flex flex-wrap justify-center gap-2">
+              {can('pilas.registrar') && (
+                <button type="button" onClick={() => setPlanillaOpen(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#EE9D4C] hover:bg-[#e08a35] text-white text-xs font-black">
+                  <ClipboardList size={15} /> Planilla de fin de jornada
+                </button>
+              )}
+              {(['xlsx', 'csv'] as const).map((format) => (
+                <button key={format} type="button" disabled={!!exporting} onClick={() => exportPiles(format)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-[#004C6C] text-xs font-black disabled:opacity-50">
+                  {exporting === format ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {format === 'xlsx' ? 'Excel' : 'CSV'}
+                </button>
+              ))}
+            </div>
+            <div className={`flex-wrap justify-center gap-2 ${tab === 'ejecucion' ? 'hidden' : 'flex'}`}>
               <button type="button" onClick={() => setFilter('all')} className={`px-3 py-1.5 rounded-xl text-xs font-black border transition-colors ${filter === 'all' ? 'bg-[#004C6C] text-white border-[#004C6C]' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
                 Todas · {kpis.total}
               </button>
@@ -342,7 +371,9 @@ export default function PilasPage() {
             </div>
           </div>
 
-          {tab === 'planta' ? (
+          {tab === 'ejecucion' ? (
+            <PilasEjecucion piles={dashboard.piles} strata={dashboard.strata} towerName={dashboard.tower.name} onSelect={selectPile} />
+          ) : tab === 'planta' ? (
             <PlantaSVG
               piles={dashboard.piles}
               axesX={dashboard.layout?.axes_x ?? []}
@@ -377,6 +408,19 @@ export default function PilasPage() {
       )}
 
       {avanceOpen && <AvanceModal pile={selected} editing={editingLog} onClose={() => { setAvanceOpen(false); setEditingLog(null); }} onSaved={afterSave} />}
+      {planillaOpen && dashboard && (
+        <PlanillaModal
+          towerId={dashboard.tower.id}
+          towerName={dashboard.tower.name}
+          piles={dashboard.piles}
+          onClose={() => setPlanillaOpen(false)}
+          onSaved={() => {
+            setPlanillaOpen(false);
+            loadDashboard(dashboard.tower.id, true);
+            if (selected) loadPile(selected.id, true);
+          }}
+        />
+      )}
       {steelOpen && <AceroModal pile={selected} onClose={() => setSteelOpen(false)} onSaved={afterSave} />}
       {pourOpen && <VaciadoModal pile={selected} onClose={() => setPourOpen(false)} onSaved={afterSave} />}
       <ProfileModal pileId={profileId} onClose={() => setProfileId(null)} />

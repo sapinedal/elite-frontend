@@ -23,6 +23,8 @@ import {
     Truck,
     CircleDot,
     Settings2,
+    CalendarRange,
+    NotebookPen,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { REGISTRO_ACTIONS } from '../config/registroActions';
@@ -82,6 +84,20 @@ const eliteMenuItems: SidebarItem[] = [
                 icon: <LayoutDashboard className="w-4 h-4" />,
                 href: '/app/obra/interventoria',
                 permission: 'obra.ver',
+            },
+            {
+                id: 'programacion',
+                label: 'Programación de obra',
+                icon: <CalendarRange className="w-4 h-4" />,
+                href: '/app/obra/programacion',
+                permission: 'programacion.ver',
+            },
+            {
+                id: 'bitacora-obra',
+                label: 'Bitácora de obra',
+                icon: <NotebookPen className="w-4 h-4" />,
+                href: '/app/obra/bitacora',
+                permission: 'bitacora_obra.ver',
             },
             {
                 id: 'pilas',

@@ -26,6 +26,8 @@ import ProveedoresPage from '../modules/admin/pages/ProveedoresPage';
 import InterventoriaPage from '../modules/obra/pages/InterventoriaPage';
 import PilasPage from '../modules/pilas/pages/PilasPage';
 import PilasParametrizacionPage from '../modules/pilas/pages/PilasParametrizacionPage';
+import BitacoraObraPage from '../modules/obra/bitacora/BitacoraObraPage';
+import ProgramacionPage from '../modules/obra/programacion/ProgramacionPage';
 import ContratacionPage from '../modules/contratacion/pages/ContratacionPage';
 import CortesPage from '../modules/cortes/pages/CortesPage';
 import CortesRedirect from '../modules/cortes/pages/CortesRedirect';
@@ -75,6 +77,22 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute permission="obra.ver">
             <InterventoriaPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'obra/programacion',
+        element: (
+          <ProtectedRoute permission="programacion.ver">
+            <ProgramacionPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'obra/bitacora',
+        element: (
+          <ProtectedRoute permission="bitacora_obra.ver">
+            <BitacoraObraPage />
           </ProtectedRoute>
         ),
       },

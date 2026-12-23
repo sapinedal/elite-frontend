@@ -1,4 +1,5 @@
 import api from '../../../lib/axios';
+import { downloadFile } from '../../../lib/downloadFile';
 import type { Axis, Material, PileDetail, PileInput, ProgressFields, Stratum, TowerDashboard, TowerOption } from '../types';
 
 const multipart = { headers: { 'Content-Type': 'multipart/form-data' } };
@@ -41,6 +42,16 @@ export const pilasService = {
   async addProgress(pileId: number, payload: { date: string; mode: 'final' | 'delta' | 'none'; value?: number } & ProgressFields): Promise<PileDetail> {
     const { data } = await api.post(`${base}/piles/${pileId}/avances`, progressForm({ ...payload, support: payload.support ?? undefined, photo: payload.photo ?? undefined }), multipart);
     return data.data;
+  },
+
+  /** Planilla de fin de jornada: la cota de varias pilas en un solo envío */
+  async addBatch(towerId: number, date: string, entries: { pile_id: number; depth_end: number; notes: string | null }[]): Promise<string> {
+    const { data } = await api.post(`${base}/towers/${towerId}/avances`, { date, entries });
+    return data.message;
+  },
+
+  async export(towerId: number, towerName: string, format: 'xlsx' | 'csv'): Promise<void> {
+    await downloadFile(`${base}/towers/${towerId}/exportar`, { format }, `Seguimiento de pilas ${towerName}.${format}`);
   },
 
   async updateProgress(logId: number, payload: { date?: string; depth_end?: number } & Partial<ProgressFields>): Promise<PileDetail> {
